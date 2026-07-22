@@ -1,0 +1,364 @@
+// TYLO Phase 1 — pre-registration schema.
+// Every table here survives into Phase 2 unchanged; nothing is throwaway.
+
+generator client {
+  provider = "prisma-client-js"
+  // Enables PrismaService to accept a JS driver adapter instead of the Rust
+  // query engine. Enabling the feature changes nothing on its own — the
+  // engine is still used unless PRISMA_DRIVER_ADAPTER is set, which the
+  // config refuses in production. It exists because the Rust engine aborts
+  // with SIGILL on some CPUs, which would otherwise make local development
+  // impossible on those machines.
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── enums ──────────────────────────────────────────────────────────────────
+
+enum OtpChannel {
+  phone
+  email
+}
+
+enum AccountStatus {
+  active
+  suspended
+  deleted
+}
+
+enum PreregStatus {
+  draft
+  submitted
+  documents_pending
+  under_review
+  approved
+  rejected
+}
+
+enum OnboardingStep {
+  personal_info
+  vehicle_info
+  documents
+  review
+}
+
+enum DocumentType {
+  license
+  insurance
+  registration
+}
+
+enum DocumentStatus {
+  missing
+  uploaded
+  approved
+  rejected
+}
+
+enum Platform {
+  ios
+  android
+}
+
+enum AdminRole {
+  owner
+  admin
+  viewer
+}
+
+enum ActorType {
+  account
+  admin
+  system
+}
+
+// ─── identity ───────────────────────────────────────────────────────────────
+
+model Account {
+  id              String        @id @default(uuid()) @db.Uuid
+  phone           String?       @unique
+  email           String?       @unique
+  phoneVerifiedAt DateTime?
+  emailVerifiedAt DateTime?
+  status          AccountStatus @default(active)
+  locale          String        @default("en")
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  /// soft delete — hard purge runs ACCOUNT_PURGE_DAYS later (App Store 5.1.1(v))
+  deletedAt DateTime?
+  purgeAt   DateTime?
+
+  preregistration Preregistration?
+  sessions        Session[]
+  devices         DeviceToken[]
+  referralCode    ReferralCode?
+  referredBy      ReferralRedemption?  @relation("invitee")
+  referralsMade   ReferralRedemption[] @relation("inviter")
+
+  @@index([deletedAt])
+  @@index([purgeAt])
+  @@map("accounts")
+}
+
+model OtpChallenge {
+  id          String     @id @default(uuid()) @db.Uuid
+  channel     OtpChannel
+  destination String
+  codeHash    String
+  expiresAt   DateTime
+  attempts    Int        @default(0)
+  consumedAt  DateTime?
+  createdAt   DateTime   @default(now())
+  ip          String?
+
+  @@index([destination, consumedAt])
+  @@index([expiresAt])
+  @@map("otp_challenges")
+}
+
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  accountId        String    @db.Uuid
+  account          Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ip               String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  lastUsedAt       DateTime  @default(now())
+
+  @@index([accountId, revokedAt])
+  @@map("sessions")
+}
+
+// ─── geography ──────────────────────────────────────────────────────────────
+
+model City {
+  id       String  @id @default(uuid()) @db.Uuid
+  slug     String  @unique
+  name     String
+  state    String
+  timezone String  @default("America/New_York")
+  active   Boolean @default(true)
+
+  preregistrations Preregistration[]
+
+  @@map("cities")
+}
+
+// ─── pre-registration ───────────────────────────────────────────────────────
+
+model Preregistration {
+  id        String  @id @default(uuid()) @db.Uuid
+  accountId String  @unique @db.Uuid
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  firstName String?
+  lastName  String?
+  email     String?
+  phone     String?
+  cityId    String? @db.Uuid
+  city      City?   @relation(fields: [cityId], references: [id])
+
+  status   PreregStatus    @default(draft)
+  nextStep OnboardingStep? @default(personal_info)
+  /// steps the driver has completed; drives back-navigation in the app
+  completedSteps OnboardingStep[] @default([])
+
+  /// monotonic, assigned once at submit from waitlist_number_seq
+  waitlistNumber Int? @unique
+
+  submittedAt     DateTime?
+  reviewedAt      DateTime?
+  reviewedBy      String?   @db.Uuid
+  rejectionReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  vehicle   Vehicle?
+  documents Document[]
+
+  @@index([status])
+  @@index([cityId, status])
+  @@index([submittedAt])
+  @@map("preregistrations")
+}
+
+model Vehicle {
+  id                String          @id @default(uuid()) @db.Uuid
+  preregistrationId String          @unique @db.Uuid
+  preregistration   Preregistration @relation(fields: [preregistrationId], references: [id], onDelete: Cascade)
+
+  make  String
+  model String
+  year  Int
+  color String?
+  plate String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("vehicles")
+}
+
+model Document {
+  id                String          @id @default(uuid()) @db.Uuid
+  preregistrationId String          @db.Uuid
+  preregistration   Preregistration @relation(fields: [preregistrationId], references: [id], onDelete: Cascade)
+
+  type   DocumentType
+  status DocumentStatus @default(missing)
+
+  /// S3 object key. Bytes never transit the API — presigned PUT only.
+  storageKey String?
+  mimeType   String?
+  sizeBytes  Int?
+
+  rejectionReason String?
+  uploadedAt      DateTime?
+  reviewedAt      DateTime?
+  reviewedBy      String?   @db.Uuid
+  /// licence/insurance expiry, surfaced to admin
+  expiresAt       DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([preregistrationId, type])
+  @@index([status])
+  @@index([expiresAt])
+  @@map("documents")
+}
+
+// ─── referrals ──────────────────────────────────────────────────────────────
+
+model ReferralCode {
+  id        String  @id @default(uuid()) @db.Uuid
+  accountId String  @unique @db.Uuid
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  code      String  @unique
+
+  createdAt   DateTime             @default(now())
+  redemptions ReferralRedemption[]
+
+  @@map("referral_codes")
+}
+
+model ReferralRedemption {
+  id             String       @id @default(uuid()) @db.Uuid
+  referralCodeId String       @db.Uuid
+  referralCode   ReferralCode @relation(fields: [referralCodeId], references: [id], onDelete: Cascade)
+
+  inviterAccountId String  @db.Uuid
+  inviter          Account @relation("inviter", fields: [inviterAccountId], references: [id], onDelete: Cascade)
+
+  /// one redemption per invitee, ever
+  inviteeAccountId String  @unique @db.Uuid
+  invitee          Account @relation("invitee", fields: [inviteeAccountId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([inviterAccountId])
+  @@map("referral_redemptions")
+}
+
+// ─── push ───────────────────────────────────────────────────────────────────
+
+model DeviceToken {
+  id         String   @id @default(uuid()) @db.Uuid
+  accountId  String   @db.Uuid
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  token      String   @unique
+  platform   Platform
+  locale     String   @default("en")
+  appVersion String?
+
+  lastSeenAt DateTime  @default(now())
+  /// set when APNs/FCM reports the token unregistered
+  disabledAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([accountId, disabledAt])
+  @@map("device_tokens")
+}
+
+// ─── admin ──────────────────────────────────────────────────────────────────
+
+model AdminUser {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         AdminRole @default(admin)
+  lastLoginAt  DateTime?
+  disabledAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  broadcasts Broadcast[]
+
+  @@map("admin_users")
+}
+
+model Broadcast {
+  id          String    @id @default(uuid()) @db.Uuid
+  adminUserId String    @db.Uuid
+  adminUser   AdminUser @relation(fields: [adminUserId], references: [id])
+
+  title String
+  body  String
+  /// { cityIds?: string[], statuses?: PreregStatus[] }
+  segment Json    @default("{}")
+  locale  String?
+
+  recipientCount Int       @default(0)
+  sentCount      Int       @default(0)
+  failedCount    Int       @default(0)
+  sentAt         DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("broadcasts")
+}
+
+// ─── plumbing ───────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id        String    @id @default(uuid()) @db.Uuid
+  actorType ActorType
+  actorId   String?   @db.Uuid
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json      @default("{}")
+  ip        String?
+  createdAt DateTime  @default(now())
+
+  @@index([entity, entityId])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}
+
+model IdempotencyKey {
+  key         String   @id
+  accountId   String?  @db.Uuid
+  endpoint    String
+  requestHash String
+  statusCode  Int
+  response    Json
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}

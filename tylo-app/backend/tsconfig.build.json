@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Keep the incremental cache inside the output directory. By default it
+    // lands at the project root, so `rm -rf dist && build` leaves a stale
+    // cache behind, TypeScript decides everything is up to date, and emits
+    // nothing while still exiting 0 — a silently empty image.
+    "tsBuildInfoFile": "./dist/.tsbuildinfo"
+  },
+  // The Nest CLI uses this file for `nest build`. Specs stay in tsconfig.json
+  // so the IDE and typed ESLint rules can resolve them, but they must never
+  // be emitted into the production image.
+  "exclude": ["node_modules", "dist", "test", "**/*.spec.ts"]
+}

@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "declaration": true,
+    "removeComments": false,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true,
+    "sourceMap": true,
+    "outDir": "./dist",
+    // Pin the root so output is dist/main.js. Without this, including
+    // prisma/ widened the root to the package and emitted dist/src/main.js,
+    // which the Dockerfile's CMD would not find.
+    "rootDir": "./src",
+    "incremental": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "strictNullChecks": true,
+    "noImplicitAny": true,
+    "strictBindCallApply": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true
+  },
+  // prisma/seed.ts is deliberately outside the build — it runs through
+  // ts-node and must not be emitted into the production image.
+  // Specs are included here so the IDE and typed ESLint rules can resolve
+  // them; tsconfig.build.json excludes them from the emitted bundle.
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Never commit real credentials — .env.example is the tracked template.
+.env
+.env.*
+!.env.example
+
+*.log
+.DS_Store
+tsconfig.build.tsbuildinfo
+tsconfig.tsbuildinfo
+
+.uploads/
