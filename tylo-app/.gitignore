@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# build output
+dist/
+build/
+*.tsbuildinfo
+
+# secrets — .env.example is the tracked template
+.env
+.env.*
+!.env.example
+
+# local development storage and databases
+.uploads/
+.pgdata/
+.pgdata.port
+
+# derived design artefacts
+prisma/.schema.test.prisma
+
+# tooling
+coverage/
+*.log
+.DS_Store
+Thumbs.db
