@@ -1,0 +1,38 @@
+name: tylo_driver
+description: "TYLO — driver pre-registration"
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Declarative routing. The redirect hook is where server state decides which
+  # stack the driver belongs in — see lib/router.dart.
+  go_router: ^14.2.7
+
+  # Refresh tokens are credentials; they belong in the Keychain / Keystore,
+  # never in SharedPreferences.
+  flutter_secure_storage: ^9.2.2
+
+  http: ^1.2.2
+  image_picker: ^1.1.2
+  cross_file: ^0.3.4+2
+  share_plus: ^10.0.2
+  package_info_plus: ^8.0.2
+
+  # Baloo Bhai 2 and Montserrat come from the design file's Families
+  # collection. Bundle the TTFs before store submission so first launch does
+  # not depend on the network.
+  google_fonts: ^6.2.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

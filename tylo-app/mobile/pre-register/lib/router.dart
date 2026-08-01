@@ -1,0 +1,147 @@
+import 'package:go_router/go_router.dart';
+
+import 'models/preregistration.dart';
+import 'screens/account/account_screen.dart';
+import 'screens/account/delete_account_screen.dart';
+import 'screens/auth/otp_screen.dart';
+import 'screens/auth/sign_up_screen.dart';
+import 'screens/auth/welcome_screen.dart';
+import 'screens/onboarding/documents_screen.dart';
+import 'screens/onboarding/personal_info_screen.dart';
+import 'screens/onboarding/review_screen.dart';
+import 'screens/onboarding/vehicle_info_screen.dart';
+import 'screens/splash_screen.dart';
+import 'screens/upgrade_screen.dart';
+import 'screens/waitlist/referral_screen.dart';
+import 'screens/waitlist/waitlist_screen.dart';
+import 'state/app_state.dart';
+
+abstract final class Routes {
+  static const splash = '/';
+  static const upgrade = '/upgrade';
+
+  static const welcome = '/welcome';
+  static const signUp = '/sign-up';
+  static const otp = '/otp';
+
+  static const personalInfo = '/onboarding/personal-info';
+  static const vehicleInfo = '/onboarding/vehicle';
+  static const documents = '/onboarding/documents';
+  static const review = '/onboarding/review';
+
+  static const waitlist = '/waitlist';
+  static const referral = '/referral';
+  static const account = '/account';
+  static const deleteAccount = '/account/delete';
+}
+
+/// Routing is driven by server state, not by navigation history.
+///
+/// [_redirect] is the single place that decides where a driver belongs. Drivers
+/// abandon onboarding constantly and come back days later from a push
+/// notification; if resume position lived in client state they would land in
+/// the wrong step or start over.
+GoRouter buildRouter(AppState state) {
+  return GoRouter(
+    initialLocation: Routes.splash,
+    refreshListenable: state,
+    redirect: (context, routerState) => _redirect(state, routerState.matchedLocation),
+    routes: [
+      GoRoute(path: Routes.splash, builder: (_, __) => const SplashScreen()),
+      GoRoute(path: Routes.upgrade, builder: (_, __) => const UpgradeScreen()),
+
+      GoRoute(path: Routes.welcome, builder: (_, __) => const WelcomeScreen()),
+      GoRoute(path: Routes.signUp, builder: (_, __) => const SignUpScreen()),
+      GoRoute(
+        path: Routes.otp,
+        builder: (_, s) {
+          final extra = s.extra as Map<String, dynamic>? ?? const {};
+          return OtpScreen(
+            channel: extra['channel'] as String? ?? 'phone',
+            destination: extra['destination'] as String? ?? '',
+            referralCode: extra['referralCode'] as String?,
+          );
+        },
+      ),
+
+      GoRoute(path: Routes.personalInfo, builder: (_, __) => const PersonalInfoScreen()),
+      GoRoute(path: Routes.vehicleInfo, builder: (_, __) => const VehicleInfoScreen()),
+      GoRoute(path: Routes.documents, builder: (_, __) => const DocumentsScreen()),
+      GoRoute(path: Routes.review, builder: (_, __) => const ReviewScreen()),
+
+      GoRoute(path: Routes.waitlist, builder: (_, __) => const WaitlistScreen()),
+      GoRoute(path: Routes.referral, builder: (_, __) => const ReferralScreen()),
+      GoRoute(path: Routes.account, builder: (_, __) => const AccountScreen()),
+      GoRoute(path: Routes.deleteAccount, builder: (_, __) => const DeleteAccountScreen()),
+    ],
+  );
+}
+
+String? _redirect(AppState state, String location) {
+  // An unsupported client can do nothing useful, so this outranks everything.
+  if (state.upgradeRequired) {
+    return location == Routes.upgrade ? null : Routes.upgrade;
+  }
+
+  switch (state.phase) {
+    case SessionPhase.starting:
+      return location == Routes.splash ? null : Routes.splash;
+
+    case SessionPhase.signedOut:
+      const authRoutes = {Routes.welcome, Routes.signUp, Routes.otp};
+      return authRoutes.contains(location) ? null : Routes.welcome;
+
+    case SessionPhase.signedIn:
+      final app = state.application;
+      // Signed in but the application has not loaded yet — hold on splash
+      // rather than flashing a screen with no data.
+      if (app == null) return location == Routes.splash ? null : Routes.splash;
+
+      if (app.isDraft) {
+        return _onboardingRedirect(app, location);
+      }
+
+      // A rejected document hands the application back to the driver.
+      if (app.hasRejectedDocuments && location == Routes.waitlist) {
+        return Routes.documents;
+      }
+
+      const postSubmit = {
+        Routes.waitlist,
+        Routes.referral,
+        Routes.account,
+        Routes.deleteAccount,
+        Routes.documents,
+      };
+      return postSubmit.contains(location) ? null : Routes.waitlist;
+  }
+}
+
+/// Keeps a draft application inside the onboarding stack, at or before the
+/// furthest step the server has recorded. Completed steps stay reachable
+/// backwards so a driver can correct an earlier answer.
+String? _onboardingRedirect(PreregistrationState app, String location) {
+  const order = [
+    Routes.personalInfo,
+    Routes.vehicleInfo,
+    Routes.documents,
+    Routes.review,
+  ];
+
+  final target = switch (app.nextStep) {
+    OnboardingStep.personalInfo || null => Routes.personalInfo,
+    OnboardingStep.vehicleInfo => Routes.vehicleInfo,
+    OnboardingStep.documents => Routes.documents,
+    OnboardingStep.review => Routes.review,
+  };
+
+  // Account and its deletion screen must stay reachable mid-onboarding —
+  // App Store 5.1.1(v) does not exempt a half-finished signup.
+  if (location == Routes.account || location == Routes.deleteAccount) return null;
+
+  final currentIndex = order.indexOf(location);
+  if (currentIndex == -1) return target;
+
+  // Allow anywhere up to the furthest recorded step; push forward otherwise.
+  return currentIndex <= order.indexOf(target) ? null : target;
+}
