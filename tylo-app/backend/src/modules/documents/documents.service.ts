@@ -1,10 +1,16 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
-import { DocumentStatus, DocumentType, PreregStatus } from '@prisma/client';
+import {
+  DocumentStatus,
+  DocumentType,
+  OnboardingStep,
+  PreregStatus,
+} from '@prisma/client';
 
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
+import { advanceSteps, REQUIRED_DOCUMENTS } from '../preregistration/onboarding';
 import type { AppConfig } from '../../config/configuration';
 
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'application/pdf'] as const;
@@ -106,6 +112,48 @@ export class DocumentsService {
     await this.prisma.document.update({
       where: { id: doc.id },
       data: { status: DocumentStatus.uploaded, uploadedAt: new Date() },
+    });
+
+    await this.advanceWhenComplete(prereg.id);
+  }
+
+  /**
+   * Moves the application on to `review` once every required document is
+   * present.
+   *
+   * Uploading is the only step that does not advance the cursor by itself —
+   * a driver provides three documents in any order, so completion is a
+   * property of the set rather than of the last upload. Without this the
+   * client's router computes a target of `documents` forever and bounces the
+   * driver back the moment they try to continue, which makes the application
+   * impossible to submit.
+   */
+  private async advanceWhenComplete(preregistrationId: string): Promise<void> {
+    const prereg = await this.prisma.preregistration.findUnique({
+      where: { id: preregistrationId },
+      include: { documents: true },
+    });
+
+    // Only a draft advances. Re-uploading after a rejection must not rewind a
+    // submitted application back into the onboarding stack.
+    if (!prereg || prereg.status !== PreregStatus.draft) return;
+
+    const provided = new Set(
+      prereg.documents
+        .filter((d) => d.status !== DocumentStatus.missing)
+        .map((d) => d.type),
+    );
+    if (!REQUIRED_DOCUMENTS.every((t) => provided.has(t))) return;
+
+    const { completedSteps, nextStep } = advanceSteps(
+      prereg,
+      OnboardingStep.documents,
+      OnboardingStep.review,
+    );
+
+    await this.prisma.preregistration.update({
+      where: { id: preregistrationId },
+      data: { completedSteps: { set: completedSteps }, nextStep },
     });
   }
 

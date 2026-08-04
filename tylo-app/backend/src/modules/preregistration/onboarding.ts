@@ -1,4 +1,15 @@
-import { OnboardingStep } from '@prisma/client';
+import { DocumentType, OnboardingStep } from '@prisma/client';
+
+/**
+ * Every document a driver must provide before the application can be
+ * submitted. Lives here rather than in either service because both the
+ * pre-registration and documents modules gate on it.
+ */
+export const REQUIRED_DOCUMENTS: DocumentType[] = [
+  DocumentType.license,
+  DocumentType.insurance,
+  DocumentType.registration,
+];
 
 export const STEP_ORDER: OnboardingStep[] = [
   OnboardingStep.personal_info,

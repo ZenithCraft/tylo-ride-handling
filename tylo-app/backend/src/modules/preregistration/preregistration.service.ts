@@ -10,13 +10,7 @@ import {
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import { PersonalInfoDto, VehicleInfoDto } from './dto/preregistration.dto';
-import { advanceSteps, STEP_ORDER } from './onboarding';
-
-const REQUIRED_DOCUMENTS: DocumentType[] = [
-  DocumentType.license,
-  DocumentType.insurance,
-  DocumentType.registration,
-];
+import { advanceSteps, REQUIRED_DOCUMENTS, STEP_ORDER } from './onboarding';
 
 /** Exactly the shape the mobile client's `PreregistrationState` expects. */
 export interface PreregistrationStateDto {
