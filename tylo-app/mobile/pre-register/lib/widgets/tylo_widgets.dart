@@ -7,8 +7,10 @@ import '../theme/tokens.dart';
 /// Shared primitives, mirroring `@tylo/ui-native` so the two platforms stay
 /// recognisably the same product. Every value comes from the generated tokens.
 
-/// Which artwork to use. The wordmark is white, so it only reads on a dark or
-/// brand-coloured surface; light surfaces need the dark cut.
+/// Which surface the wordmark sits on.
+///
+/// `light` leaves the artwork as-authored (white, for the brand gradient);
+/// `dark` recolours it for light surfaces, where white would be invisible.
 enum TyloLogoVariant { light, dark }
 
 /// The TYLO wordmark.
@@ -16,38 +18,52 @@ enum TyloLogoVariant { light, dark }
 /// [height] is set to the font size of the text it replaces, so swapping type
 /// for artwork does not shift any layout.
 ///
-/// Falls back to type when the asset is missing rather than throwing — the
-/// logo appears on the splash, which is the least recoverable place in the app
-/// for a hard failure.
+/// One asset serves both surfaces. The mark is authored white on transparency
+/// and is effectively a monochrome silhouette — 96% of its opaque pixels are
+/// light — so a `srcIn` tint reproduces it faithfully in brand purple rather
+/// than needing a second export to maintain.
+///
+/// Falls back to type if the asset is missing rather than throwing: the logo
+/// appears on the splash, the least recoverable place in the app for a hard
+/// failure.
 class TyloLogo extends StatelessWidget {
   const TyloLogo({
     super.key,
     required this.height,
     this.variant = TyloLogoVariant.light,
+    this.color,
   });
 
   final double height;
   final TyloLogoVariant variant;
 
-  static const lightAsset = 'assets/images/logo.png';
-  static const darkAsset = 'assets/images/logo-dark.png';
+  /// Overrides the tint. Ignored for [TyloLogoVariant.light], which keeps the
+  /// artwork's own colour.
+  final Color? color;
+
+  static const asset = 'assets/images/logo.png';
 
   @override
   Widget build(BuildContext context) {
     final onLight = variant == TyloLogoVariant.dark;
+    final tint = onLight ? (color ?? TyloBrand.defaultColor) : null;
 
     return Image.asset(
-      onLight ? darkAsset : lightAsset,
+      asset,
       height: height,
       fit: BoxFit.contain,
       excludeFromSemantics: true,
+      color: tint,
+      // srcIn keeps the mark's alpha and replaces its colour — a plain
+      // `color` without a blend mode would paint the whole box.
+      colorBlendMode: tint == null ? null : BlendMode.srcIn,
       errorBuilder: (_, __, ___) => Text(
         'Tylo',
         style: TextStyle(
           fontFamily: TyloFontFamily.primaryFont,
           fontSize: height,
           fontWeight: FontWeight.w800,
-          color: onLight ? TyloBrand.defaultColor : TyloText.inverse,
+          color: tint ?? TyloText.inverse,
           letterSpacing: -1,
           height: 1,
         ),

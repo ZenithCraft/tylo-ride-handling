@@ -50,21 +50,22 @@ void main() {
 
 void _logoVariants() {
   group('TyloLogo', () {
-    // These assert the resolved asset rather than the missing-file fallback.
-    // Whether the fallback renders depends on image-cache state carried
-    // between tests, and the contract that matters here is "right cut, right
-    // size" — a white mark on a light surface is invisible.
-    testWidgets('uses the light cut on brand surfaces', (tester) async {
+    // The artwork is white on transparency. Left untinted it is invisible on
+    // a light surface, so these pin the tint per variant — the failure mode is
+    // silent and only shows up on a device.
+    testWidgets('keeps the artwork as-authored on brand surfaces',
+        (tester) async {
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(body: TyloLogo(height: 48)),
       ));
 
       final image = tester.widget<Image>(find.byType(Image));
-      expect((image.image as AssetImage).assetName, TyloLogo.lightAsset);
+      expect((image.image as AssetImage).assetName, TyloLogo.asset);
       expect(image.height, 48);
+      expect(image.color, isNull, reason: 'white mark on the gradient');
     });
 
-    testWidgets('uses the dark cut on light surfaces', (tester) async {
+    testWidgets('tints to brand purple on light surfaces', (tester) async {
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(
           body: TyloLogo(height: 24, variant: TyloLogoVariant.dark),
@@ -72,8 +73,25 @@ void _logoVariants() {
       ));
 
       final image = tester.widget<Image>(find.byType(Image));
-      expect((image.image as AssetImage).assetName, TyloLogo.darkAsset);
+      expect((image.image as AssetImage).assetName, TyloLogo.asset);
       expect(image.height, 24);
+      expect(image.color, TyloBrand.defaultColor);
+      // srcIn preserves the alpha; without it the whole box is painted.
+      expect(image.colorBlendMode, BlendMode.srcIn);
+    });
+
+    testWidgets('accepts a custom tint', (tester) async {
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+          body: TyloLogo(
+            height: 20,
+            variant: TyloLogoVariant.dark,
+            color: TyloText.primary,
+          ),
+        ),
+      ));
+
+      expect(tester.widget<Image>(find.byType(Image)).color, TyloText.primary);
     });
   });
 }
