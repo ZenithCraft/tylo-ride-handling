@@ -156,6 +156,32 @@ class DocumentsRepository {
   }
 }
 
+class DevicesRepository {
+  DevicesRepository(this._api);
+
+  final ApiClient _api;
+
+  /// Registers this device for launch notifications.
+  ///
+  /// The backend upserts on the token, so a phone that changes hands is
+  /// reassigned rather than rejected, and re-registering on every launch is
+  /// cheap and keeps `lastSeenAt` fresh.
+  Future<void> register({
+    required String token,
+    required String platform,
+    String? locale,
+    String? appVersion,
+  }) =>
+      _api.post('/devices', body: {
+        'token': token,
+        'platform': platform,
+        if (locale != null) 'locale': locale,
+        if (appVersion != null) 'appVersion': appVersion,
+      });
+
+  Future<void> unregister(String token) => _api.delete('/devices/$token');
+}
+
 class AccountRepository {
   AccountRepository(this._api);
 

@@ -11,6 +11,7 @@ import 'screens/onboarding/documents_screen.dart';
 import 'screens/onboarding/personal_info_screen.dart';
 import 'screens/onboarding/review_screen.dart';
 import 'screens/onboarding/vehicle_info_screen.dart';
+import 'screens/push_opt_in_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/upgrade_screen.dart';
 import 'screens/waitlist/referral_screen.dart';
@@ -30,6 +31,7 @@ abstract final class Routes {
   static const documents = '/onboarding/documents';
   static const review = '/onboarding/review';
 
+  static const pushOptIn = '/push-opt-in';
   static const waitlist = '/waitlist';
   static const referral = '/referral';
   static const account = '/account';
@@ -84,6 +86,7 @@ GoRouter buildRouter(AppState state) {
       GoRoute(path: Routes.documents, builder: (_, __) => const DocumentsScreen()),
       GoRoute(path: Routes.review, builder: (_, __) => const ReviewScreen()),
 
+      GoRoute(path: Routes.pushOptIn, builder: (_, __) => const PushOptInScreen()),
       GoRoute(path: Routes.waitlist, builder: (_, __) => const WaitlistScreen()),
       GoRoute(path: Routes.referral, builder: (_, __) => const ReferralScreen()),
       GoRoute(path: Routes.account, builder: (_, __) => const AccountScreen()),
@@ -122,6 +125,7 @@ String? _redirect(AppState state, String location) {
       }
 
       const postSubmit = {
+        Routes.pushOptIn,
         Routes.waitlist,
         Routes.referral,
         Routes.account,

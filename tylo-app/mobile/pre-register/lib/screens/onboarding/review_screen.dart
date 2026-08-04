@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/api_exception.dart';
+import '../../router.dart';
 import '../../models/preregistration.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
@@ -29,8 +31,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
       // Submitting claims a waitlist position from a Postgres sequence, so it
       // is idempotent server-side — a double tap cannot burn a second number.
       final next = await state.prereg.submit();
+
+      // Ask about notifications now: the driver has just invested ten minutes,
+      // which is the moment they are most likely to accept. Only once — iOS
+      // gives a single shot at the system dialog.
+      final ask = await state.shouldPromptForPush();
       state.apply(next);
-      // The router moves to the waitlist once status leaves `draft`.
+
+      if (ask && mounted) context.go(Routes.pushOptIn);
+      // Otherwise the router moves to the waitlist once status leaves `draft`.
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } on NetworkException catch (e) {

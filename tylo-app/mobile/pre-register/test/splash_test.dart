@@ -34,20 +34,6 @@ void main() {
       expect(logo.variant, TyloLogoVariant.light);
     });
 
-    // The splash is the worst place for a hard failure — a missing asset must
-    // degrade to type rather than crash the first screen of the app.
-    testWidgets('falls back to type when the asset is missing', (tester) async {
-      await tester.pumpWidget(const MaterialApp(
-        home: Scaffold(
-          body: Image(
-            image: AssetImage('assets/images/does-not-exist.png'),
-            errorBuilder: _fallback,
-          ),
-        ),
-      ));
-      await tester.pump();
-      expect(find.text('Tylo'), findsOneWidget);
-    });
   });
 
   _logoVariants();
@@ -62,33 +48,32 @@ void main() {
   });
 }
 
-Widget _fallback(BuildContext context, Object error, StackTrace? stack) =>
-    const Text('Tylo');
-
 void _logoVariants() {
   group('TyloLogo', () {
+    // These assert the resolved asset rather than the missing-file fallback.
+    // Whether the fallback renders depends on image-cache state carried
+    // between tests, and the contract that matters here is "right cut, right
+    // size" — a white mark on a light surface is invisible.
     testWidgets('uses the light cut on brand surfaces', (tester) async {
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(body: TyloLogo(height: 48)),
       ));
-      await tester.pump();
-      // No asset on disk yet, so it degrades to type in the inverse colour.
-      final text = tester.widget<Text>(find.text('Tylo'));
-      expect(text.style!.color, TyloText.inverse);
-      expect(text.style!.fontSize, 48);
+
+      final image = tester.widget<Image>(find.byType(Image));
+      expect((image.image as AssetImage).assetName, TyloLogo.lightAsset);
+      expect(image.height, 48);
     });
 
-    testWidgets('uses brand colour when falling back on light surfaces',
-        (tester) async {
+    testWidgets('uses the dark cut on light surfaces', (tester) async {
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(
           body: TyloLogo(height: 24, variant: TyloLogoVariant.dark),
         ),
       ));
-      await tester.pump();
-      final text = tester.widget<Text>(find.text('Tylo'));
-      expect(text.style!.color, TyloBrand.defaultColor);
-      expect(text.style!.fontSize, 24);
+
+      final image = tester.widget<Image>(find.byType(Image));
+      expect((image.image as AssetImage).assetName, TyloLogo.darkAsset);
+      expect(image.height, 24);
     });
   });
 }

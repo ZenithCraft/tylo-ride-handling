@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../core/api_client.dart';
 import '../core/api_exception.dart';
+import '../core/preferences.dart';
+import '../core/push_service.dart';
 import '../core/token_storage.dart';
 import '../data/repositories.dart';
 import '../models/preregistration.dart';
@@ -15,7 +20,12 @@ enum SessionPhase { starting, signedOut, signedIn }
 /// rule that matters is that [prereg] is never inferred locally — it is
 /// whatever the server last said, so resuming lands where the server says.
 class AppState extends ChangeNotifier {
-  AppState({required this.baseUrl}) {
+  AppState({
+    required this.baseUrl,
+    PushService? pushService,
+    AppPreferences? appPreferences,
+  })  : push = pushService ?? StubPushService(),
+        preferences = appPreferences ?? AppPreferences() {
     tokens = TokenStorage();
     api = ApiClient(
       baseUrl: baseUrl,
@@ -31,7 +41,13 @@ class AppState extends ChangeNotifier {
     auth = AuthRepository(api, tokens);
     prereg = PreregistrationRepository(api);
     documents = DocumentsRepository(api);
+    devices = DevicesRepository(api);
     account = AccountRepository(api);
+
+    // A rotated token is useless to the server until it is re-registered, and
+    // rotation happens silently — on reinstall, restore, or at the platform's
+    // discretion. Missing it means a driver who never hears about launch.
+    _tokenRefresh = push.onTokenRefresh.listen(_registerDevice);
   }
 
   final String baseUrl;
@@ -41,7 +57,13 @@ class AppState extends ChangeNotifier {
   late final AuthRepository auth;
   late final PreregistrationRepository prereg;
   late final DocumentsRepository documents;
+  late final DevicesRepository devices;
   late final AccountRepository account;
+
+  final PushService push;
+  final AppPreferences preferences;
+  StreamSubscription<String>? _tokenRefresh;
+  String? _registeredToken;
 
   SessionPhase _phase = SessionPhase.starting;
   PreregistrationState? _application;
@@ -125,9 +147,64 @@ class AppState extends ChangeNotifier {
   Future<void> onSignedIn() async {
     _phase = SessionPhase.signedIn;
     await refresh();
+    // If permission was already granted on a previous install or session,
+    // re-register silently — no prompt, no screen.
+    unawaited(enablePush(prompt: false));
+  }
+
+  /// Whether the soft prompt still needs to be shown after submission.
+  Future<bool> shouldPromptForPush() async =>
+      !await preferences.hasBeenPromptedForPush();
+
+  /// Requests permission if needed, then registers this device.
+  ///
+  /// Returns whether push ended up enabled. [prompt] is false on the silent
+  /// path, where the OS dialog must not be raised.
+  Future<bool> enablePush({bool prompt = true}) async {
+    if (prompt) await preferences.markPromptedForPush();
+
+    try {
+      final granted = prompt ? await push.requestPermission() : true;
+      if (!granted) return false;
+
+      final token = await push.getToken();
+      if (token == null) return false;
+
+      await _registerDevice(token);
+      return true;
+    } catch (e) {
+      // Push is a nice-to-have at this point in the journey; failing to
+      // register must never block a driver from reaching the waitlist.
+      debugPrint('[push] registration failed: $e');
+      return false;
+    }
+  }
+
+  Future<void> declinePush() => preferences.markPromptedForPush();
+
+  Future<void> _registerDevice(String token) async {
+    final info = await PackageInfo.fromPlatform();
+
+    await devices.register(
+      token: token,
+      platform: defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
+      locale: PlatformDispatcher.instance.locale.languageCode,
+      appVersion: info.version,
+    );
+
+    _registeredToken = token;
   }
 
   Future<void> signOut() async {
+    // Deregister first: once the session is gone the endpoint would reject
+    // us, and a token left behind means launch notifications going to a phone
+    // that is no longer signed in.
+    final token = _registeredToken;
+    if (token != null) {
+      await devices.unregister(token).catchError((_) {});
+      _registeredToken = null;
+    }
+
     await auth.logout();
     _application = null;
     _phase = SessionPhase.signedOut;
@@ -143,6 +220,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _tokenRefresh?.cancel();
     api.dispose();
     super.dispose();
   }
