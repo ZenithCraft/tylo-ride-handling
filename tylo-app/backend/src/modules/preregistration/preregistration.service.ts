@@ -27,6 +27,8 @@ export interface PreregistrationStateDto {
     totalRegistered: number;
     city: string;
     launchDate: string | null;
+    /** Drivers wanted before launch; null hides the progress figure. */
+    driverGoal: number | null;
   } | null;
   referral: { code: string; invitedCount: number } | null;
 }
@@ -72,7 +74,8 @@ export class PreregistrationService {
             position: prereg.waitlistNumber,
             totalRegistered,
             city: prereg.city?.name ?? '—',
-            launchDate: null,
+            launchDate: prereg.city?.launchDate?.toISOString() ?? null,
+            driverGoal: prereg.city?.driverGoal ?? null,
           }
         : null,
       referral: referral

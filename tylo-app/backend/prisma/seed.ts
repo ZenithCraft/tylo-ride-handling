@@ -11,8 +11,10 @@ import * as argon2 from 'argon2';
 const prisma = new PrismaClient();
 
 const CITIES = [
-  { slug: 'miami-dade', name: 'Miami-Dade', state: 'FL' },
-  { slug: 'broward', name: 'Broward', state: 'FL' },
+  // driverGoal drives the progress figure on the waitlist screen. No launch
+  // date yet — the app shows "we will notify you" until one is set.
+  { slug: 'miami-dade', name: 'Miami-Dade', state: 'FL', driverGoal: 1000 },
+  { slug: 'broward', name: 'Broward', state: 'FL', driverGoal: 500 },
 ];
 
 async function main() {
@@ -24,7 +26,12 @@ async function main() {
     await prisma.city.upsert({
       where: { slug: city.slug },
       create: { ...city, timezone: 'America/New_York', active: true },
-      update: { name: city.name, state: city.state, active: true },
+      update: {
+        name: city.name,
+        state: city.state,
+        driverGoal: city.driverGoal,
+        active: true,
+      },
     });
   }
   console.log(`✓ ${CITIES.length} cities`);

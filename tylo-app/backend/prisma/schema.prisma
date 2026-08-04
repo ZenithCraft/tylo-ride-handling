@@ -147,6 +147,14 @@ model City {
   timezone String  @default("America/New_York")
   active   Boolean @default(true)
 
+  /// Announced launch date, once there is one. Null means "we will tell you",
+  /// which is a different message in the app than a countdown.
+  launchDate DateTime?
+
+  /// Drivers wanted before launch. Drives the progress figure on the waitlist
+  /// screen; null hides it rather than showing progress toward nothing.
+  driverGoal Int?
+
   preregistrations Preregistration[]
 
   @@map("cities")

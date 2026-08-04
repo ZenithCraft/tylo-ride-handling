@@ -1,0 +1,100 @@
+/**
+ * Content the pre-registration app renders but does not own.
+ *
+ * It lives on the server rather than in the app because a mobile release
+ * takes a store review cycle — days, and Apple can reject it. A membership
+ * price or an eligibility rule that turns out to be wrong should be a backend
+ * deploy, not a resubmission.
+ *
+ * It is a typed constant rather than a table on purpose: Phase 2 makes
+ * membership pricing per-city and admin-editable, and inventing that schema
+ * here would be throwaway work. This is the smallest thing that removes the
+ * store-release dependency.
+ */
+
+export interface MembershipPlan {
+  code: 'weekly' | 'monthly' | 'premium';
+  name: string;
+  priceCents: number;
+  interval: 'week' | 'month';
+  highlights: string[];
+  /** Rendered as the recommended tier in the app. */
+  featured: boolean;
+}
+
+export const MEMBERSHIP_PLANS: MembershipPlan[] = [
+  {
+    code: 'weekly',
+    name: 'Weekly',
+    priceCents: 3900,
+    interval: 'week',
+    highlights: ['Keep 100% of every fare', 'Cancel any week', 'Weekly payouts'],
+    featured: false,
+  },
+  {
+    code: 'monthly',
+    name: 'Monthly',
+    priceCents: 11900,
+    interval: 'month',
+    highlights: [
+      'Keep 100% of every fare',
+      'Cheaper than paying weekly',
+      'Weekly payouts',
+    ],
+    featured: true,
+  },
+  {
+    code: 'premium',
+    name: 'Premium',
+    priceCents: 17900,
+    interval: 'month',
+    highlights: [
+      'Keep 100% of every fare',
+      'Personal Driver bookings',
+      'Instant Cashout',
+      'Priority support',
+    ],
+    featured: false,
+  },
+];
+
+export interface Requirement {
+  title: string;
+  detail: string;
+}
+
+/**
+ * Shown before sign-up so a driver who cannot qualify finds out in ten
+ * seconds instead of after uploading three documents — which also saves the
+ * review effort of rejecting them later.
+ */
+export const DRIVER_REQUIREMENTS: Requirement[] = [
+  { title: 'At least 21 years old', detail: 'Required to drive on the TYLO platform.' },
+  {
+    title: 'Valid US driving licence',
+    detail: 'Held for at least one year, and not expiring within 30 days.',
+  },
+  {
+    title: 'A car from 2005 or newer',
+    detail: 'Four doors, in good condition, and it must pass inspection at launch.',
+  },
+  {
+    title: 'Current insurance and registration',
+    detail: 'Both in your name, or with you listed as a covered driver.',
+  },
+  {
+    title: 'Background check',
+    detail: 'Run before launch. Nothing to do now — we will guide you through it.',
+  },
+];
+
+/**
+ * The commission a driver keeps on a typical competitor, used by the earnings
+ * comparison. Server-side so the claim can be corrected without a release —
+ * it is a marketing statement and needs to stay defensible.
+ */
+export const COMPARISON = {
+  competitorCommissionRate: 0.25,
+  defaultTripsPerWeek: 40,
+  defaultAverageFareCents: 1800,
+};

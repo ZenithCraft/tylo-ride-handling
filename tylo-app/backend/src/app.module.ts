@@ -19,6 +19,7 @@ import { ReferralsModule } from './modules/referrals/referrals.module';
 import { DevicesModule } from './modules/devices/devices.module';
 import { AccountModule } from './modules/account/account.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { AppConfigModule } from './modules/app-config/app-config.module';
 import { MaintenanceModule } from './modules/maintenance/maintenance.module';
 
 @Module({
@@ -40,6 +41,7 @@ import { MaintenanceModule } from './modules/maintenance/maintenance.module';
     DevicesModule,
     AccountModule,
     AdminModule,
+    AppConfigModule,
     MaintenanceModule,
   ],
   controllers: [HealthController],
