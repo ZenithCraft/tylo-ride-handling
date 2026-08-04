@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import 'models/preregistration.dart';
@@ -50,7 +51,21 @@ GoRouter buildRouter(AppState state) {
       GoRoute(path: Routes.splash, builder: (_, __) => const SplashScreen()),
       GoRoute(path: Routes.upgrade, builder: (_, __) => const UpgradeScreen()),
 
-      GoRoute(path: Routes.welcome, builder: (_, __) => const WelcomeScreen()),
+      // The splash hands over with a 600ms ease-in cross-fade, matching the
+      // transition in the design. Only this route overrides the default
+      // platform transition — everywhere else should feel native.
+      GoRoute(
+        path: Routes.welcome,
+        pageBuilder: (_, state) => CustomTransitionPage<void>(
+          key: state.pageKey,
+          transitionDuration: const Duration(milliseconds: 600),
+          child: const WelcomeScreen(),
+          transitionsBuilder: (_, animation, __, child) => FadeTransition(
+            opacity: CurvedAnimation(parent: animation, curve: Curves.easeIn),
+            child: child,
+          ),
+        ),
+      ),
       GoRoute(path: Routes.signUp, builder: (_, __) => const SignUpScreen()),
       GoRoute(
         path: Routes.otp,

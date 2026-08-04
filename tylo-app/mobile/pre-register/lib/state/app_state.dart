@@ -53,13 +53,31 @@ class AppState extends ChangeNotifier {
   bool get upgradeRequired => _upgradeRequired;
   String? get lastError => _lastError;
 
+  /// How long the splash stays up regardless of how fast bootstrap finishes.
+  ///
+  /// Matches the 1500ms hold in the design. It is a *minimum*, not a timer:
+  /// navigating on a fixed delay would race the bootstrap request and land the
+  /// driver on the wrong screen whenever the network is slower than the
+  /// animation.
+  static const splashMinimumDuration = Duration(milliseconds: 1500);
+
   /// Called once at launch. Restores credentials, then asks the server where
   /// the driver actually is.
   Future<void> bootstrap() async {
+    final startedAt = DateTime.now();
+
+    await _resolveSession();
+
+    final remaining = splashMinimumDuration - DateTime.now().difference(startedAt);
+    if (remaining > Duration.zero) await Future<void>.delayed(remaining);
+
+    notifyListeners();
+  }
+
+  Future<void> _resolveSession() async {
     final token = await tokens.restore();
     if (token == null) {
       _phase = SessionPhase.signedOut;
-      notifyListeners();
       return;
     }
 
@@ -81,8 +99,6 @@ class AppState extends ChangeNotifier {
       // screen show its cached/offline state rather than bouncing to sign-in.
       _phase = SessionPhase.signedIn;
     }
-
-    notifyListeners();
   }
 
   /// Re-reads the server's view. Every mutation returns the new state, so most
