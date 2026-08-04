@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../core/api_client.dart';
 import '../core/api_exception.dart';
 import '../core/token_storage.dart';
+import '../models/app_config.dart';
 import '../models/preregistration.dart';
 
 class AuthRepository {
@@ -154,6 +155,14 @@ class DocumentsRepository {
 
     await _api.post('/documents/${type.wire}/complete');
   }
+}
+
+class AppConfigRepository {
+  AppConfigRepository(this._api);
+
+  final ApiClient _api;
+
+  Future<AppConfig> fetch() async => AppConfig.fromJson(await _api.get('/app-config'));
 }
 
 class DevicesRepository {

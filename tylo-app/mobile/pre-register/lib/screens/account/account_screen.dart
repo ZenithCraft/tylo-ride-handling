@@ -44,6 +44,21 @@ class AccountScreen extends StatelessWidget {
             onTap: () => context.push(Routes.referral),
           ),
           _Item(
+            icon: Icons.workspace_premium_outlined,
+            label: 'Membership pricing',
+            onTap: () => context.push(Routes.membership),
+          ),
+          _Item(
+            icon: Icons.calculate_outlined,
+            label: 'What you would keep',
+            onTap: () => context.push(Routes.earnings),
+          ),
+          _Item(
+            icon: Icons.checklist_outlined,
+            label: 'Driver requirements',
+            onTap: () => context.push(Routes.requirements),
+          ),
+          _Item(
             icon: Icons.shield_outlined,
             label: 'Privacy policy',
             onTap: () {},

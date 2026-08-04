@@ -108,7 +108,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     label: isLast ? 'Get started' : 'Next',
                     onPressed: () {
                       if (isLast) {
-                        context.go(Routes.signUp);
+                        // Eligibility first: a driver who cannot qualify should
+                        // find out before filling in a form.
+                        context.push(Routes.requirements);
                       } else {
                         _controller.nextPage(
                           duration: const Duration(milliseconds: 250),
@@ -117,9 +119,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       }
                     },
                   ),
-                  if (!isLast)
+                  if (isLast)
                     TextButton(
-                      onPressed: () => context.go(Routes.signUp),
+                      onPressed: () => context.push(Routes.membership),
+                      child: const Text('See membership pricing'),
+                    )
+                  else
+                    TextButton(
+                      onPressed: () => context.push(Routes.requirements),
                       child: const Text('Skip'),
                     ),
                 ],

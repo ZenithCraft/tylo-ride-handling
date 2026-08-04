@@ -116,12 +116,20 @@ class WaitlistState {
     required this.totalRegistered,
     required this.city,
     this.launchDate,
+    this.driverGoal,
   });
 
   final int position;
   final int totalRegistered;
   final String city;
+
+  /// Null until a date is announced — the app says "we will notify you"
+  /// rather than counting down to nothing.
   final DateTime? launchDate;
+
+  /// Drivers wanted before launch. Null hides the progress bar rather than
+  /// showing progress toward zero.
+  final int? driverGoal;
 
   factory WaitlistState.fromJson(Map<String, dynamic> json) => WaitlistState(
         position: json['position'] as int,
@@ -130,6 +138,7 @@ class WaitlistState {
         launchDate: json['launchDate'] == null
             ? null
             : DateTime.tryParse(json['launchDate'] as String),
+        driverGoal: json['driverGoal'] as int?,
       );
 }
 

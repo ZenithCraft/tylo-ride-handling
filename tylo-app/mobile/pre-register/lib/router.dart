@@ -7,6 +7,9 @@ import 'screens/account/delete_account_screen.dart';
 import 'screens/auth/otp_screen.dart';
 import 'screens/auth/sign_up_screen.dart';
 import 'screens/auth/welcome_screen.dart';
+import 'screens/info/earnings_screen.dart';
+import 'screens/info/membership_screen.dart';
+import 'screens/info/requirements_screen.dart';
 import 'screens/onboarding/documents_screen.dart';
 import 'screens/onboarding/personal_info_screen.dart';
 import 'screens/onboarding/review_screen.dart';
@@ -25,6 +28,10 @@ abstract final class Routes {
   static const welcome = '/welcome';
   static const signUp = '/sign-up';
   static const otp = '/otp';
+
+  static const membership = '/membership';
+  static const earnings = '/earnings';
+  static const requirements = '/requirements';
 
   static const personalInfo = '/onboarding/personal-info';
   static const vehicleInfo = '/onboarding/vehicle';
@@ -69,6 +76,9 @@ GoRouter buildRouter(AppState state) {
         ),
       ),
       GoRoute(path: Routes.signUp, builder: (_, __) => const SignUpScreen()),
+      GoRoute(path: Routes.membership, builder: (_, __) => const MembershipScreen()),
+      GoRoute(path: Routes.earnings, builder: (_, __) => const EarningsScreen()),
+      GoRoute(path: Routes.requirements, builder: (_, __) => const RequirementsScreen()),
       GoRoute(
         path: Routes.otp,
         builder: (_, s) {
@@ -95,6 +105,14 @@ GoRouter buildRouter(AppState state) {
   );
 }
 
+/// Pricing, earnings and eligibility. Reachable whether or not the driver has
+/// signed in — they are the reason someone signs up in the first place.
+const _informational = {
+  Routes.membership,
+  Routes.earnings,
+  Routes.requirements,
+};
+
 String? _redirect(AppState state, String location) {
   // An unsupported client can do nothing useful, so this outranks everything.
   if (state.upgradeRequired) {
@@ -106,7 +124,12 @@ String? _redirect(AppState state, String location) {
       return location == Routes.splash ? null : Routes.splash;
 
     case SessionPhase.signedOut:
-      const authRoutes = {Routes.welcome, Routes.signUp, Routes.otp};
+      const authRoutes = {
+        Routes.welcome,
+        Routes.signUp,
+        Routes.otp,
+        ..._informational,
+      };
       return authRoutes.contains(location) ? null : Routes.welcome;
 
     case SessionPhase.signedIn:
@@ -125,6 +148,7 @@ String? _redirect(AppState state, String location) {
       }
 
       const postSubmit = {
+        ..._informational,
         Routes.pushOptIn,
         Routes.waitlist,
         Routes.referral,

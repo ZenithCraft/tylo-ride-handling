@@ -9,6 +9,7 @@ import '../core/preferences.dart';
 import '../core/push_service.dart';
 import '../core/token_storage.dart';
 import '../data/repositories.dart';
+import '../models/app_config.dart';
 import '../models/preregistration.dart';
 
 enum SessionPhase { starting, signedOut, signedIn }
@@ -42,6 +43,7 @@ class AppState extends ChangeNotifier {
     prereg = PreregistrationRepository(api);
     documents = DocumentsRepository(api);
     devices = DevicesRepository(api);
+    appConfig = AppConfigRepository(api);
     account = AccountRepository(api);
 
     // A rotated token is useless to the server until it is re-registered, and
@@ -58,6 +60,7 @@ class AppState extends ChangeNotifier {
   late final PreregistrationRepository prereg;
   late final DocumentsRepository documents;
   late final DevicesRepository devices;
+  late final AppConfigRepository appConfig;
   late final AccountRepository account;
 
   final PushService push;
@@ -67,11 +70,17 @@ class AppState extends ChangeNotifier {
 
   SessionPhase _phase = SessionPhase.starting;
   PreregistrationState? _application;
+  AppConfig? _config;
   bool _upgradeRequired = false;
   String? _lastError;
 
   SessionPhase get phase => _phase;
   PreregistrationState? get application => _application;
+
+  /// Server-supplied content: membership pricing, eligibility, launch
+  /// progress. Null until it loads; screens render a placeholder rather than
+  /// blocking, since none of it gates the application itself.
+  AppConfig? get config => _config;
   bool get upgradeRequired => _upgradeRequired;
   String? get lastError => _lastError;
 
@@ -88,12 +97,30 @@ class AppState extends ChangeNotifier {
   Future<void> bootstrap() async {
     final startedAt = DateTime.now();
 
+    // Runs alongside session resolution rather than after it — the splash hold
+    // is dead time otherwise, and neither depends on the other.
+    unawaited(loadConfig());
+
     await _resolveSession();
 
     final remaining = splashMinimumDuration - DateTime.now().difference(startedAt);
     if (remaining > Duration.zero) await Future<void>.delayed(remaining);
 
     notifyListeners();
+  }
+
+  /// Loads server-supplied content.
+  ///
+  /// Fire-and-forget by design: pricing and eligibility copy are informational,
+  /// so a failure here must never delay the splash or block the application.
+  /// The screens that use it show a placeholder until it arrives.
+  Future<void> loadConfig() async {
+    try {
+      _config = await appConfig.fetch();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('[config] load failed: $e');
+    }
   }
 
   Future<void> _resolveSession() async {
