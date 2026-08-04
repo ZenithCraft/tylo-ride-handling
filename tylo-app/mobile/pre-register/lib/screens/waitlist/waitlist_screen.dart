@@ -23,7 +23,9 @@ class WaitlistScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('TYLO'),
+        // 22 is the Material 3 AppBar title size, so the mark occupies the
+        // same space the title text did. Light app bar, so the dark cut.
+        title: const TyloLogo(height: 22, variant: TyloLogoVariant.dark),
         actions: [
           IconButton(
             icon: const Icon(Icons.person_outline),

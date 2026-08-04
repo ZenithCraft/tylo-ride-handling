@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
+import '../widgets/tylo_widgets.dart';
 
 /// Brand moment on launch.
 ///
@@ -27,38 +28,15 @@ class SplashScreen extends StatelessWidget {
     return const Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(gradient: gradient),
-        child: SizedBox.expand(child: Center(child: _Wordmark())),
-      ),
-    );
-  }
-}
-
-/// The TYLO wordmark.
-///
-/// Falls back to type if the asset is absent rather than throwing: a missing
-/// image would otherwise crash the very first screen of the app, and the
-/// splash is the one place a hard failure is least recoverable.
-class _Wordmark extends StatelessWidget {
-  const _Wordmark();
-
-  static const assetPath = 'assets/images/logo.png';
-
-  @override
-  Widget build(BuildContext context) {
-    return Image.asset(
-      assetPath,
-      width: 260,
-      fit: BoxFit.contain,
-      errorBuilder: (_, __, ___) => const Text(
-        'Tylo',
-        style: TextStyle(
-          fontFamily: TyloFontFamily.primaryFont,
-          fontSize: TyloFontSize.huge2,
-          fontWeight: FontWeight.w800,
-          color: TyloText.inverse,
-          letterSpacing: -1,
+        child: SizedBox.expand(
+          child: Center(
+            // Same height as the display type it replaced, on the brand
+            // gradient — so the light cut of the wordmark.
+            child: TyloLogo(height: TyloFontSize.huge2),
+          ),
         ),
       ),
     );
   }
 }
+

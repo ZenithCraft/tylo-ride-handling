@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tylo_driver/screens/splash_screen.dart';
 import 'package:tylo_driver/state/app_state.dart';
 import 'package:tylo_driver/theme/tokens.dart';
+import 'package:tylo_driver/widgets/tylo_widgets.dart';
 
 void main() {
   group('SplashScreen', () {
@@ -24,9 +25,13 @@ void main() {
       expect(gradient.colors, [TyloPalette.primaryBase, TyloPalette.primary900]);
     });
 
-    testWidgets('renders the wordmark asset', (tester) async {
+    testWidgets('renders the wordmark at display type size', (tester) async {
       await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
-      expect(find.byType(Image), findsOneWidget);
+
+      final logo = tester.widget<TyloLogo>(find.byType(TyloLogo));
+      // Swapping type for artwork must not shift layout.
+      expect(logo.height, TyloFontSize.huge2);
+      expect(logo.variant, TyloLogoVariant.light);
     });
 
     // The splash is the worst place for a hard failure — a missing asset must
@@ -45,6 +50,8 @@ void main() {
     });
   });
 
+  _logoVariants();
+
   group('splash timing', () {
     // A fixed 1500ms navigate would race the bootstrap request and land the
     // driver on the wrong screen whenever the network is slower than the
@@ -57,3 +64,31 @@ void main() {
 
 Widget _fallback(BuildContext context, Object error, StackTrace? stack) =>
     const Text('Tylo');
+
+void _logoVariants() {
+  group('TyloLogo', () {
+    testWidgets('uses the light cut on brand surfaces', (tester) async {
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: TyloLogo(height: 48)),
+      ));
+      await tester.pump();
+      // No asset on disk yet, so it degrades to type in the inverse colour.
+      final text = tester.widget<Text>(find.text('Tylo'));
+      expect(text.style!.color, TyloText.inverse);
+      expect(text.style!.fontSize, 48);
+    });
+
+    testWidgets('uses brand colour when falling back on light surfaces',
+        (tester) async {
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+          body: TyloLogo(height: 24, variant: TyloLogoVariant.dark),
+        ),
+      ));
+      await tester.pump();
+      final text = tester.widget<Text>(find.text('Tylo'));
+      expect(text.style!.color, TyloBrand.defaultColor);
+      expect(text.style!.fontSize, 24);
+    });
+  });
+}

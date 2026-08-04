@@ -7,6 +7,55 @@ import '../theme/tokens.dart';
 /// Shared primitives, mirroring `@tylo/ui-native` so the two platforms stay
 /// recognisably the same product. Every value comes from the generated tokens.
 
+/// Which artwork to use. The wordmark is white, so it only reads on a dark or
+/// brand-coloured surface; light surfaces need the dark cut.
+enum TyloLogoVariant { light, dark }
+
+/// The TYLO wordmark.
+///
+/// [height] is set to the font size of the text it replaces, so swapping type
+/// for artwork does not shift any layout.
+///
+/// Falls back to type when the asset is missing rather than throwing — the
+/// logo appears on the splash, which is the least recoverable place in the app
+/// for a hard failure.
+class TyloLogo extends StatelessWidget {
+  const TyloLogo({
+    super.key,
+    required this.height,
+    this.variant = TyloLogoVariant.light,
+  });
+
+  final double height;
+  final TyloLogoVariant variant;
+
+  static const lightAsset = 'assets/images/logo.png';
+  static const darkAsset = 'assets/images/logo-dark.png';
+
+  @override
+  Widget build(BuildContext context) {
+    final onLight = variant == TyloLogoVariant.dark;
+
+    return Image.asset(
+      onLight ? darkAsset : lightAsset,
+      height: height,
+      fit: BoxFit.contain,
+      excludeFromSemantics: true,
+      errorBuilder: (_, __, ___) => Text(
+        'Tylo',
+        style: TextStyle(
+          fontFamily: TyloFontFamily.primaryFont,
+          fontSize: height,
+          fontWeight: FontWeight.w800,
+          color: onLight ? TyloBrand.defaultColor : TyloText.inverse,
+          letterSpacing: -1,
+          height: 1,
+        ),
+      ),
+    );
+  }
+}
+
 enum TyloButtonVariant { primary, secondary, tertiary, danger }
 
 class TyloButton extends StatelessWidget {

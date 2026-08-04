@@ -66,13 +66,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('TYLO',
-                            style: TextStyle(
-                              color: TyloBrand.defaultColor,
-                              fontSize: TyloFontSize.x2xl,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 2,
-                            )),
+                        // Same height as the type it replaced. Light surface,
+                        // so the dark cut of the wordmark.
+                        const TyloLogo(
+                          height: TyloFontSize.x2xl,
+                          variant: TyloLogoVariant.dark,
+                        ),
                         const SizedBox(height: TyloSpacing.x4xl),
                         Text(slide.title,
                             style: Theme.of(context).textTheme.displayLarge),
