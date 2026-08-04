@@ -69,6 +69,16 @@ export class OtpService {
       ttl / 60,
     )} minutes.`;
 
+    // One consistent line for both channels, whichever provider is wired up,
+    // so development never has to hunt through provider-specific formatting
+    // for a code. Never in production: an OTP is a credential, and logging it
+    // would put live codes into CloudWatch.
+    if (!this.config.get('isProduction', { infer: true })) {
+      this.logger.warn(
+        `[OTP] ${channel} ${destination} → ${code} (expires ${expiresAt.toISOString()})`,
+      );
+    }
+
     if (channel === OtpChannel.phone) {
       await this.sms.send(destination, body);
     } else {
