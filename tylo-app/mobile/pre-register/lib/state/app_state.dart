@@ -101,7 +101,15 @@ class AppState extends ChangeNotifier {
     // is dead time otherwise, and neither depends on the other.
     unawaited(loadConfig());
 
-    await _resolveSession();
+    try {
+      await _resolveSession();
+    } catch (e) {
+      // Last line of defence. Anything unhandled here would otherwise leave
+      // the app stuck on the splash forever, since the router only moves when
+      // the phase changes. Signed out is always a recoverable state.
+      debugPrint('[bootstrap] failed, treating as signed out: $e');
+      _phase = SessionPhase.signedOut;
+    }
 
     final remaining = splashMinimumDuration - DateTime.now().difference(startedAt);
     if (remaining > Duration.zero) await Future<void>.delayed(remaining);
