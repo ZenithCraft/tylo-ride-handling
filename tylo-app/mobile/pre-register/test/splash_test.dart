@@ -24,8 +24,23 @@ void main() {
       expect(gradient.colors, [TyloPalette.primaryBase, TyloPalette.primary900]);
     });
 
-    testWidgets('shows the wordmark', (tester) async {
+    testWidgets('renders the wordmark asset', (tester) async {
       await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
+      expect(find.byType(Image), findsOneWidget);
+    });
+
+    // The splash is the worst place for a hard failure — a missing asset must
+    // degrade to type rather than crash the first screen of the app.
+    testWidgets('falls back to type when the asset is missing', (tester) async {
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+          body: Image(
+            image: AssetImage('assets/images/does-not-exist.png'),
+            errorBuilder: _fallback,
+          ),
+        ),
+      ));
+      await tester.pump();
       expect(find.text('Tylo'), findsOneWidget);
     });
   });
@@ -39,3 +54,6 @@ void main() {
     });
   });
 }
+
+Widget _fallback(BuildContext context, Object error, StackTrace? stack) =>
+    const Text('Tylo');

@@ -33,21 +33,31 @@ class SplashScreen extends StatelessWidget {
   }
 }
 
+/// The TYLO wordmark.
+///
+/// Falls back to type if the asset is absent rather than throwing: a missing
+/// image would otherwise crash the very first screen of the app, and the
+/// splash is the one place a hard failure is least recoverable.
 class _Wordmark extends StatelessWidget {
   const _Wordmark();
 
+  static const assetPath = 'assets/images/logo.png';
+
   @override
   Widget build(BuildContext context) {
-    // Placeholder. The wordmark is vector artwork inside the Figma file and
-    // has not been exported yet — drop the asset in and swap this out.
-    return const Text(
-      'Tylo',
-      style: TextStyle(
-        fontFamily: TyloFontFamily.primaryFont,
-        fontSize: TyloFontSize.huge2,
-        fontWeight: FontWeight.w800,
-        color: TyloText.inverse,
-        letterSpacing: -1,
+    return Image.asset(
+      assetPath,
+      width: 260,
+      fit: BoxFit.contain,
+      errorBuilder: (_, __, ___) => const Text(
+        'Tylo',
+        style: TextStyle(
+          fontFamily: TyloFontFamily.primaryFont,
+          fontSize: TyloFontSize.huge2,
+          fontWeight: FontWeight.w800,
+          color: TyloText.inverse,
+          letterSpacing: -1,
+        ),
       ),
     );
   }
