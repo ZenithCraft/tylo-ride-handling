@@ -37,7 +37,18 @@ class RequirementsScreen extends StatelessWidget {
           const SizedBox(height: TyloSpacing.x2xl),
 
           if (requirements == null)
-            const Center(child: CircularProgressIndicator())
+            for (var i = 0; i < 4; i++)
+              const Padding(
+                padding: EdgeInsets.only(bottom: TyloSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TyloSkeleton(height: 16, width: 200),
+                    SizedBox(height: TyloSpacing.x3xs),
+                    TyloSkeleton(height: 13),
+                  ],
+                ),
+              )
           else
             for (final requirement in requirements)
               Padding(

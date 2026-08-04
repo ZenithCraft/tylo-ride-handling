@@ -106,7 +106,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
           if (_error != null) ...[
             const SizedBox(height: TyloSpacing.md),
-            Text(_error!, style: const TextStyle(color: TyloStatus.danger)),
+            TyloErrorNotice(message: _error!),
           ],
         ],
       ),

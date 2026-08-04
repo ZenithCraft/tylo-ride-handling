@@ -39,10 +39,26 @@ class MembershipScreen extends StatelessWidget {
           const SizedBox(height: TyloSpacing.x2xl),
 
           if (plans == null)
-            const Center(child: Padding(
-              padding: EdgeInsets.all(TyloSpacing.x2xl),
-              child: CircularProgressIndicator(),
-            ))
+            // Skeletons shaped like the plan cards: the layout does not jump
+            // when the real content lands.
+            for (var i = 0; i < 3; i++)
+              const Padding(
+                padding: EdgeInsets.only(bottom: TyloSpacing.xs),
+                child: TyloCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TyloSkeleton(height: 20, width: 90),
+                      SizedBox(height: TyloSpacing.x2xs),
+                      TyloSkeleton(height: 34, width: 130),
+                      SizedBox(height: TyloSpacing.md),
+                      TyloSkeleton(height: 14),
+                      SizedBox(height: TyloSpacing.x3xs),
+                      TyloSkeleton(height: 14, width: 180),
+                    ],
+                  ),
+                ),
+              )
           else
             for (final plan in plans) _PlanCard(plan: plan),
 
@@ -66,18 +82,10 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: TyloSpacing.xs),
-      child: Container(
-        decoration: BoxDecoration(
-          color: TyloSurface.card,
-          borderRadius: BorderRadius.circular(TyloRadius.lg),
-          border: Border.all(
-            // The recommended tier is outlined in brand rather than shouted
-            // about with a colour fill — it stays scannable next to the others.
-            color: plan.featured ? TyloBrand.defaultColor : TyloBorder.defaultColor,
-            width: plan.featured ? TyloStroke.lg : TyloStroke.md,
-          ),
-        ),
-        padding: const EdgeInsets.all(TyloSpacing.md),
+      // The recommended tier is outlined in brand rather than shouted about
+      // with a colour fill — it stays scannable next to the others.
+      child: TyloCard(
+        highlighted: plan.featured,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

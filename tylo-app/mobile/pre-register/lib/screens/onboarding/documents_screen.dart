@@ -125,19 +125,15 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
           const SizedBox(height: TyloSpacing.x2xl),
 
           for (final document in documents)
-            _uploading == document.type
-                ? const Padding(
-                    padding: EdgeInsets.symmetric(vertical: TyloSpacing.md),
-                    child: LinearProgressIndicator(),
-                  )
-                : TyloDocumentTile(
-                    document: document,
-                    onTap: () => _pick(document.type),
-                  ),
+            TyloDocumentTile(
+              document: document,
+              uploading: _uploading == document.type,
+              onTap: () => _pick(document.type),
+            ),
 
           if (_error != null) ...[
             const SizedBox(height: TyloSpacing.md),
-            Text(_error!, style: const TextStyle(color: TyloStatus.danger)),
+            TyloErrorNotice(message: _error!),
           ],
         ],
       ),

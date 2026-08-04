@@ -112,14 +112,27 @@ class TyloButton extends StatelessWidget {
         width: fullWidth ? double.infinity : null,
         height: 52,
         child: FilledButton(
-          onPressed: enabled ? onPressed : null,
+          onPressed: enabled
+              ? () {
+                  // Confirms the tap registered before any async work starts.
+                  HapticFeedback.lightImpact();
+                  onPressed!();
+                }
+              : null,
           style: FilledButton.styleFrom(
             backgroundColor: background,
             foregroundColor: foreground,
-            disabledBackgroundColor: background.withValues(alpha: 0.45),
-            disabledForegroundColor: foreground.withValues(alpha: 0.7),
+            disabledBackgroundColor: background == Colors.transparent
+                ? Colors.transparent
+                : TyloPalette.neutral25,
+            disabledForegroundColor: TyloText.tertiary,
             elevation: 0,
-            side: border == null ? null : BorderSide(color: border, width: TyloStroke.md),
+            side: border == null
+                ? null
+                : BorderSide(
+                    color: enabled ? border : TyloBorder.defaultColor,
+                    width: TyloStroke.md,
+                  ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(TyloRadius.pilled),
             ),
@@ -127,20 +140,34 @@ class TyloButton extends StatelessWidget {
               fontSize: TyloFontSize.md,
               fontWeight: FontWeight.w600,
             ),
+          ).copyWith(
+            // A visible pressed state on a filled button needs an explicit
+            // overlay — the default ripple is nearly invisible on brand purple.
+            overlayColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.pressed)
+                  ? Colors.black.withValues(alpha: 0.12)
+                  : null,
+            ),
           ),
-          child: loading
-              ? SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (icon != null) ...[icon!, const SizedBox(width: TyloSpacing.x2xs)],
-                    Text(label),
-                  ],
-                ),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            child: loading
+                ? SizedBox(
+                    key: const ValueKey('loading'),
+                    width: 20,
+                    height: 20,
+                    child:
+                        CircularProgressIndicator(strokeWidth: 2, color: foreground),
+                  )
+                : Row(
+                    key: const ValueKey('label'),
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (icon != null) ...[icon!, const SizedBox(width: TyloSpacing.x2xs)],
+                      Text(label),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
@@ -308,31 +335,192 @@ class _TyloOtpFieldState extends State<TyloOtpField> {
   }
 }
 
-class TyloCard extends StatelessWidget {
-  const TyloCard({super.key, required this.child, this.onTap, this.padding});
+/// A raised surface.
+///
+/// Elevation comes from the design file's `Shadows/Full` effect style rather
+/// than a border. A 1px outline on every card is what makes an interface read
+/// as a wireframe; a soft shadow on an off-white background separates the
+/// surface without drawing a box around it.
+class TyloCard extends StatefulWidget {
+  const TyloCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding,
+    this.highlighted = false,
+  });
 
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsets? padding;
 
+  /// Outlines the card in brand colour — for the recommended plan, or a card
+  /// that needs the driver's attention.
+  final bool highlighted;
+
+  @override
+  State<TyloCard> createState() => _TyloCardState();
+}
+
+class _TyloCardState extends State<TyloCard> {
+  bool _pressed = false;
+
   @override
   Widget build(BuildContext context) {
-    final content = Container(
-      width: double.infinity,
-      padding: padding ?? const EdgeInsets.all(TyloSpacing.md),
-      decoration: BoxDecoration(
-        color: TyloSurface.card,
-        borderRadius: BorderRadius.circular(TyloRadius.lg),
-        border: Border.all(color: TyloBorder.defaultColor, width: TyloStroke.md),
+    final interactive = widget.onTap != null;
+
+    final content = AnimatedScale(
+      // A small give on press. Without it a tappable card feels inert, which
+      // is most of what separates a polished app from a prototype.
+      scale: _pressed ? 0.985 : 1,
+      duration: const Duration(milliseconds: 90),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        width: double.infinity,
+        padding: widget.padding ?? const EdgeInsets.all(TyloSpacing.md),
+        decoration: BoxDecoration(
+          color: TyloSurface.card,
+          borderRadius: BorderRadius.circular(TyloRadius.lg),
+          border: widget.highlighted
+              ? Border.all(color: TyloBrand.defaultColor, width: TyloStroke.lg)
+              : null,
+          boxShadow: _pressed ? null : TyloShadow.full,
+        ),
+        child: widget.child,
       ),
-      child: child,
     );
 
-    if (onTap == null) return content;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(TyloRadius.lg),
-      child: content,
+    if (!interactive) return content;
+
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        widget.onTap!();
+      },
+      child: Semantics(button: true, child: content),
+    );
+  }
+}
+
+/// Loading placeholder shaped like the content it replaces.
+///
+/// A spinner tells the driver to wait; a skeleton tells them what is coming
+/// and keeps the layout from jumping when it arrives.
+class TyloSkeleton extends StatefulWidget {
+  const TyloSkeleton({
+    super.key,
+    this.height = 16,
+    this.width = double.infinity,
+    this.radius = TyloRadius.sm,
+  });
+
+  final double height;
+  final double width;
+  final double radius;
+
+  @override
+  State<TyloSkeleton> createState() => _TyloSkeletonState();
+}
+
+class _TyloSkeletonState extends State<TyloSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween(begin: 0.45, end: 1.0).animate(_controller),
+      child: Container(
+        height: widget.height,
+        width: widget.width,
+        decoration: BoxDecoration(
+          color: TyloPalette.neutral25,
+          borderRadius: BorderRadius.circular(widget.radius),
+        ),
+      ),
+    );
+  }
+}
+
+/// Inline failure with a way out.
+///
+/// Raw red text is the other wireframe tell — and worse, it leaves the driver
+/// with nothing to do. Every failure in this app is retryable.
+class TyloErrorNotice extends StatelessWidget {
+  const TyloErrorNotice({super.key, required this.message, this.onRetry});
+
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(TyloSpacing.xs),
+      decoration: BoxDecoration(
+        color: TyloPalette.error25.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(TyloRadius.md),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline, size: 20, color: TyloStatus.danger),
+          const SizedBox(width: TyloSpacing.x2xs),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(message, style: Theme.of(context).textTheme.bodyLarge),
+                if (onRetry != null)
+                  TextButton(
+                    onPressed: onRetry,
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('Try again'),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Screen title and supporting line, with consistent rhythm.
+class TyloHeading extends StatelessWidget {
+  const TyloHeading({super.key, required this.title, this.subtitle});
+
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.displayLarge),
+        if (subtitle != null) ...[
+          const SizedBox(height: TyloSpacing.x2xs),
+          Text(subtitle!, style: Theme.of(context).textTheme.bodyLarge),
+        ],
+        const SizedBox(height: TyloSpacing.x2xl),
+      ],
     );
   }
 }
@@ -377,10 +565,19 @@ class TyloBadge extends StatelessWidget {
 }
 
 class TyloDocumentTile extends StatelessWidget {
-  const TyloDocumentTile({super.key, required this.document, this.onTap});
+  const TyloDocumentTile({
+    super.key,
+    required this.document,
+    this.onTap,
+    this.uploading = false,
+  });
 
   final DocumentState document;
   final VoidCallback? onTap;
+
+  /// Shows progress in place. Replacing the row with a bare bar loses the
+  /// driver's place in the list and hides which document is being sent.
+  final bool uploading;
 
   @override
   Widget build(BuildContext context) {
@@ -394,37 +591,59 @@ class TyloDocumentTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: TyloSpacing.x2xs),
       child: TyloCard(
-        onTap: onTap,
-        child: Row(
+        onTap: uploading ? null : onTap,
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(document.type.title,
-                      style: Theme.of(context).textTheme.labelLarge),
-                  const SizedBox(height: 2),
-                  Text(document.type.description,
-                      style: Theme.of(context).textTheme.bodySmall),
-                  // A rejection shows its reason inline: the driver needs to
-                  // know why before deciding to re-shoot the photo.
-                  if (document.status == DocumentStatus.rejected &&
-                      document.rejectionReason != null) ...[
-                    const SizedBox(height: TyloSpacing.x3xs),
-                    Text(
-                      document.rejectionReason!,
-                      style: const TextStyle(
-                        color: TyloStatus.danger,
-                        fontSize: TyloFontSize.xs,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(document.type.title,
+                          style: Theme.of(context).textTheme.labelLarge),
+                      const SizedBox(height: 2),
+                      Text(document.type.description,
+                          style: Theme.of(context).textTheme.bodySmall),
+                      // A rejection shows its reason inline: the driver needs
+                      // to know why before deciding to re-shoot the photo.
+                      if (document.status == DocumentStatus.rejected &&
+                          document.rejectionReason != null) ...[
+                        const SizedBox(height: TyloSpacing.x3xs),
+                        Text(
+                          document.rejectionReason!,
+                          style: const TextStyle(
+                            color: TyloStatus.danger,
+                            fontSize: TyloFontSize.xs,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: TyloSpacing.x2xs),
+                if (uploading)
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  TyloBadge(label: label, tone: tone),
+              ],
             ),
-            const SizedBox(width: TyloSpacing.x2xs),
-            TyloBadge(label: label, tone: tone),
+            // Progress stays under the row it belongs to, so the driver can
+            // see which document is being sent and keeps their place in the
+            // list.
+            if (uploading) ...[
+              const SizedBox(height: TyloSpacing.x2xs),
+              const ClipRRect(
+                borderRadius: BorderRadius.all(Radius.circular(TyloRadius.pilled)),
+                child: LinearProgressIndicator(minHeight: 4),
+              ),
+            ],
           ],
         ),
       ),

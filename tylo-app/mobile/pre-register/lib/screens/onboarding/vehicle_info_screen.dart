@@ -144,7 +144,7 @@ class _VehicleInfoScreenState extends State<VehicleInfoScreen> {
 
           if (_error != null) ...[
             const SizedBox(height: TyloSpacing.md),
-            Text(_error!, style: const TextStyle(color: TyloStatus.danger)),
+            TyloErrorNotice(message: _error!),
           ],
         ],
       ),

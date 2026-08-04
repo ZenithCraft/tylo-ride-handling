@@ -28,13 +28,55 @@ class SplashScreen extends StatelessWidget {
     return const Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(gradient: gradient),
-        child: SizedBox.expand(
-          child: Center(
-            // Same height as the display type it replaced, on the brand
-            // gradient — so the light cut of the wordmark.
-            child: TyloLogo(height: TyloFontSize.huge2),
-          ),
-        ),
+        child: SizedBox.expand(child: Center(child: _AnimatedWordmark())),
+      ),
+    );
+  }
+}
+
+/// Fades and settles the wordmark in over the first 700ms.
+///
+/// The screen is held for 1500ms regardless, so a static mark leaves the app
+/// looking frozen for a second and a half. A short entrance makes the same
+/// wait read as deliberate.
+class _AnimatedWordmark extends StatefulWidget {
+  const _AnimatedWordmark();
+
+  @override
+  State<_AnimatedWordmark> createState() => _AnimatedWordmarkState();
+}
+
+class _AnimatedWordmarkState extends State<_AnimatedWordmark>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  )..forward();
+
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOut,
+  );
+
+  // Settles down to its resting size rather than growing into place, which
+  // reads as arriving rather than inflating.
+  late final Animation<double> _scale = Tween(begin: 1.08, end: 1.0).animate(
+    CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _fade,
+      child: ScaleTransition(
+        scale: _scale,
+        child: const TyloLogo(height: TyloFontSize.huge2),
       ),
     );
   }

@@ -601,6 +601,20 @@ import 'package:flutter/material.dart';`);
     dartClass('TyloFontFamily', Object.entries(tokens.families), (v) => JSON.stringify(v)),
   );
 
+  // Effect styles as ready-to-use BoxShadow lists. Flutter takes a list, and
+  // every surface in the app wants the same one, so emitting the constructed
+  // value keeps call sites free of geometry.
+  const shadows = Object.entries(tokens.shadows).map(([name, s]) => [
+    name,
+    `[BoxShadow(color: ${dartColor(s.color)}, blurRadius: ${num(s.radius)}, ` +
+      `offset: Offset(${num(s.offsetX)}, ${num(s.offsetY)}))]`,
+  ]);
+  blocks.push(
+    `abstract final class TyloShadow {\n${shadows
+      .map(([k, v]) => `  static const List<BoxShadow> ${dartKey(k)} = ${v};`)
+      .join('\n')}\n}`,
+  );
+
   fs.mkdirSync(path.dirname(DART_OUT), { recursive: true });
   fs.writeFileSync(DART_OUT, `${blocks.join('\n\n')}\n`);
 }

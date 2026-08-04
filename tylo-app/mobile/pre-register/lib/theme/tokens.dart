@@ -166,3 +166,11 @@ abstract final class TyloFontFamily {
   static const primaryFont = "Baloo Bhai 2";
   static const secondaryFont = "Montserrat";
 }
+
+abstract final class TyloShadow {
+  static const List<BoxShadow> full = [BoxShadow(color: Color(0x4d7399AF), blurRadius: 10.0, offset: Offset(0.0, 0.0))];
+  static const List<BoxShadow> rightX = [BoxShadow(color: Color(0xFFD9D9D9), blurRadius: 4.0, offset: Offset(4.0, 0.0))];
+  static const List<BoxShadow> leftX = [BoxShadow(color: Color(0xFFD9D9D9), blurRadius: 4.0, offset: Offset(-4.0, 0.0))];
+  static const List<BoxShadow> upY = [BoxShadow(color: Color(0xFFD9D9D9), blurRadius: 4.0, offset: Offset(0.0, -4.0))];
+  static const List<BoxShadow> downY = [BoxShadow(color: Color(0xFFD9D9D9), blurRadius: 4.0, offset: Offset(0.0, 4.0))];
+}
