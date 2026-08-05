@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/api_exception.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
+import '../../theme/typography.dart';
 import '../../widgets/tylo_widgets.dart';
 
 class OtpScreen extends StatefulWidget {
@@ -94,29 +95,64 @@ class _OtpScreenState extends State<OtpScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final byPhone = widget.channel == 'phone';
+
     return TyloScaffold(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Enter your code', style: Theme.of(context).textTheme.displayLarge),
+          TyloIconChip(
+            icon: byPhone ? Icons.sms_outlined : Icons.mark_email_unread_outlined,
+            size: 56,
+          ),
+          const SizedBox(height: TyloSpacing.lg),
+          Text('Enter your code', style: TyloType.title),
           const SizedBox(height: TyloSpacing.x2xs),
-          Text(
-            'Sent to ${widget.destination}',
-            style: Theme.of(context).textTheme.bodyLarge,
+          Text.rich(
+            TextSpan(
+              style: TyloType.body,
+              children: [
+                TextSpan(text: byPhone ? 'We texted a code to ' : 'We emailed a code to '),
+                TextSpan(
+                  text: widget.destination,
+                  style: TyloType.bodyStrong,
+                ),
+                const TextSpan(text: '.'),
+              ],
+            ),
           ),
           const SizedBox(height: TyloSpacing.x4xl),
 
-          if (_busy)
-            const Center(child: CircularProgressIndicator())
-          else
-            TyloOtpField(onCompleted: _verify, error: _error),
-
-          const SizedBox(height: TyloSpacing.x2xl),
-          Center(
-            child: TextButton(
-              onPressed: _cooldown > 0 ? null : _resend,
-              child: Text(_cooldown > 0 ? 'Resend in ${_cooldown}s' : 'Resend code'),
+          // The field keeps its place while verifying so the six digits the
+          // driver just typed stay on screen — swapping in a bare spinner
+          // reads as though the entry was discarded.
+          Opacity(
+            opacity: _busy ? 0.4 : 1,
+            child: IgnorePointer(
+              ignoring: _busy,
+              child: TyloOtpField(onCompleted: _verify, error: _error),
             ),
+          ),
+
+          const SizedBox(height: TyloSpacing.lg),
+          Center(
+            child: _busy
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2.4),
+                  )
+                : TextButton(
+                    onPressed: _cooldown > 0 ? null : _resend,
+                    style: TextButton.styleFrom(
+                      foregroundColor: TyloBrand.defaultColor,
+                      disabledForegroundColor: TyloText.tertiary,
+                      textStyle: TyloType.bodyStrong,
+                    ),
+                    child: Text(
+                      _cooldown > 0 ? 'Resend in ${_cooldown}s' : 'Resend code',
+                    ),
+                  ),
           ),
         ],
       ),

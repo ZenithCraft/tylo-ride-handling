@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
+import '../theme/typography.dart';
 import '../widgets/tylo_widgets.dart';
 
 /// Brand moment on launch.
@@ -76,7 +77,22 @@ class _AnimatedWordmarkState extends State<_AnimatedWordmark>
       opacity: _fade,
       child: ScaleTransition(
         scale: _scale,
-        child: const TyloLogo(height: TyloFontSize.huge2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const TyloLogo(height: TyloFontSize.huge2),
+            const SizedBox(height: TyloSpacing.md),
+            // The line the launch video opens on. On a screen held for a second
+            // and a half, the mark alone leaves the driver reading nothing.
+            Text(
+              'Drive & Earn with TYLO',
+              style: TyloType.bodyStrong.copyWith(
+                color: TyloText.inverse,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
