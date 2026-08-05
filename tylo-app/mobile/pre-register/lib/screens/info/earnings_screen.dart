@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
+import '../../theme/typography.dart';
 import '../../widgets/tylo_widgets.dart';
 
 /// What a driver keeps on TYLO versus a commission platform.
@@ -27,7 +28,20 @@ class _EarningsScreenState extends State<EarningsScreen> {
     if (comparison == null) {
       return const TyloScaffold(
         title: 'Your earnings',
-        child: Center(child: CircularProgressIndicator()),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TyloSkeleton(height: 28, width: 220),
+            SizedBox(height: TyloSpacing.md),
+            TyloSkeleton(height: 15),
+            SizedBox(height: TyloSpacing.x2xl),
+            TyloSkeleton(height: 72, radius: TyloRadius.xl),
+            SizedBox(height: TyloSpacing.md),
+            TyloSkeleton(height: 72, radius: TyloRadius.xl),
+            SizedBox(height: TyloSpacing.md),
+            TyloSkeleton(height: 190, radius: TyloRadius.x2xl),
+          ],
+        ),
       );
     }
 
@@ -35,7 +49,8 @@ class _EarningsScreenState extends State<EarningsScreen> {
     final fare = _fare ?? comparison.defaultAverageFareCents / 100;
 
     final grossWeekly = trips * fare;
-    final competitorKeeps = grossWeekly * (1 - comparison.competitorCommissionRate);
+    final competitorKeeps =
+        grossWeekly * (1 - comparison.competitorCommissionRate);
     // TYLO takes no commission — the membership is a separate fixed cost, and
     // it is shown on the membership screen rather than buried in this figure.
     final tyloKeeps = grossWeekly;
@@ -46,63 +61,104 @@ class _EarningsScreenState extends State<EarningsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('What you would keep',
-              style: Theme.of(context).textTheme.displayLarge),
-          const SizedBox(height: TyloSpacing.x2xs),
-          Text(
-            'Move the sliders to match a normal week for you.',
-            style: Theme.of(context).textTheme.bodyLarge,
+          const TyloHeading(
+            title: 'What you would keep',
+            subtitle: 'Move the sliders to match a normal week for you.',
           ),
-          const SizedBox(height: TyloSpacing.x2xl),
 
-          _Slider(
-            label: 'Trips per week',
-            value: trips,
-            min: 5,
-            max: 120,
-            display: trips.round().toString(),
-            onChanged: (v) => setState(() => _trips = v),
-          ),
-          _Slider(
-            label: 'Average fare',
-            value: fare,
-            min: 6,
-            max: 60,
-            display: '\$${fare.toStringAsFixed(0)}',
-            onChanged: (v) => setState(() => _fare = v),
+          TyloCard(
+            child: Column(
+              children: [
+                _Slider(
+                  label: 'Trips per week',
+                  icon: Icons.route_outlined,
+                  value: trips,
+                  min: 5,
+                  max: 120,
+                  display: trips.round().toString(),
+                  onChanged: (v) => setState(() => _trips = v),
+                ),
+                const SizedBox(height: TyloSpacing.x2xs),
+                _Slider(
+                  label: 'Average fare',
+                  icon: Icons.payments_outlined,
+                  value: fare,
+                  min: 6,
+                  max: 60,
+                  display: '\$${fare.toStringAsFixed(0)}',
+                  onChanged: (v) => setState(() => _fare = v),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: TyloSpacing.lg),
 
-          TyloCard(
-            padding: const EdgeInsets.all(TyloSpacing.x2xl),
+          // The one number the screen exists to show. Everything above it is an
+          // input and everything below is a caveat.
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              vertical: TyloSpacing.x3xl,
+              horizontal: TyloSpacing.lg,
+            ),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [TyloPalette.primaryBase, TyloPalette.primary900],
+              ),
+              borderRadius: BorderRadius.circular(TyloRadius.x2xl),
+              boxShadow: [
+                BoxShadow(
+                  color: TyloBrand.defaultColor.withValues(alpha: 0.32),
+                  blurRadius: 24,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
             child: Column(
               children: [
-                Text('On TYLO you keep',
-                    style: Theme.of(context).textTheme.bodyMedium),
+                Text(
+                  'On TYLO you keep',
+                  style: TyloType.body.copyWith(color: TyloPalette.primary25),
+                ),
                 const SizedBox(height: TyloSpacing.x3xs),
                 Text(
                   '\$${tyloKeeps.toStringAsFixed(0)}',
-                  style: const TextStyle(
-                    fontFamily: TyloFontFamily.primaryFont,
-                    fontSize: TyloFontSize.huge2,
-                    fontWeight: FontWeight.w800,
-                    color: TyloBrand.defaultColor,
-                  ),
+                  style: TyloType.hero.copyWith(color: TyloText.inverse),
                 ),
-                Text('per week', style: Theme.of(context).textTheme.bodySmall),
-                const Divider(height: TyloSpacing.x2xl),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'On a ${comparison.competitorPercent}% commission app',
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    Text(
-                      '\$${competitorKeeps.toStringAsFixed(0)}',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ],
+                Text(
+                  'per week',
+                  style: TyloType.caption.copyWith(color: TyloPalette.primary50),
+                ),
+                const SizedBox(height: TyloSpacing.lg),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: TyloSpacing.md,
+                    vertical: TyloSpacing.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(TyloRadius.lg),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'On a ${comparison.competitorPercent}% commission app',
+                          style: TyloType.body
+                              .copyWith(color: TyloPalette.primary25),
+                        ),
+                      ),
+                      const SizedBox(width: TyloSpacing.x2xs),
+                      Text(
+                        '\$${competitorKeeps.toStringAsFixed(0)}',
+                        style: TyloType.cardTitle
+                            .copyWith(color: TyloText.inverse),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -112,12 +168,16 @@ class _EarningsScreenState extends State<EarningsScreen> {
           TyloCard(
             child: Row(
               children: [
-                const Icon(Icons.trending_up, color: TyloStatus.success),
-                const SizedBox(width: TyloSpacing.x2xs),
+                TyloIconChip(
+                  icon: Icons.trending_up_rounded,
+                  background: TyloPalette.success25.withValues(alpha: 0.4),
+                  foreground: TyloPalette.success800,
+                ),
+                const SizedBox(width: TyloSpacing.xs),
                 Expanded(
                   child: Text(
                     '\$${difference.toStringAsFixed(0)} more per week, before your membership.',
-                    style: Theme.of(context).textTheme.labelLarge,
+                    style: TyloType.cardTitle,
                   ),
                 ),
               ],
@@ -127,7 +187,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
           Text(
             'An estimate based on the figures you entered. Actual earnings depend on how much you drive, where, and when.',
-            style: Theme.of(context).textTheme.bodySmall,
+            style: TyloType.caption,
           ),
         ],
       ),
@@ -138,6 +198,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
 class _Slider extends StatelessWidget {
   const _Slider({
     required this.label,
+    required this.icon,
     required this.value,
     required this.min,
     required this.max,
@@ -146,6 +207,7 @@ class _Slider extends StatelessWidget {
   });
 
   final String label;
+  final IconData icon;
   final double value;
   final double min;
   final double max;
@@ -158,17 +220,34 @@ class _Slider extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: Theme.of(context).textTheme.bodyMedium),
-            Text(display, style: Theme.of(context).textTheme.titleMedium),
+            Icon(icon, size: 18, color: TyloText.tertiary),
+            const SizedBox(width: TyloSpacing.x3xs),
+            Expanded(child: Text(label, style: TyloType.bodyStrong)),
+            Text(
+              display,
+              style: TyloType.headline.copyWith(color: TyloBrand.defaultColor),
+            ),
           ],
         ),
-        Slider(
-          value: value.clamp(min, max),
-          min: min,
-          max: max,
-          onChanged: onChanged,
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 6,
+            activeTrackColor: TyloBrand.defaultColor,
+            inactiveTrackColor: TyloBrand.subtle,
+            thumbColor: TyloSurface.card,
+            overlayColor: TyloBrand.defaultColor.withValues(alpha: 0.12),
+            thumbShape: const RoundSliderThumbShape(
+              enabledThumbRadius: 11,
+              elevation: 3,
+            ),
+          ),
+          child: Slider(
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            onChanged: onChanged,
+          ),
         ),
       ],
     );
