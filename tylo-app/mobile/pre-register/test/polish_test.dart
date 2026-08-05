@@ -10,7 +10,7 @@ void main() {
   group('TyloCard', () {
     // A 1px outline on every surface is what makes an interface read as a
     // wireframe. Elevation comes from the design file's shadow style instead.
-    testWidgets('is elevated, not outlined', (tester) async {
+    testWidgets('carries both a hairline and a shadow', (tester) async {
       await tester.pumpWidget(_wrap(const TyloCard(child: Text('x'))));
 
       final box = tester
@@ -18,12 +18,16 @@ void main() {
           .first;
       final decoration = box.decoration! as BoxDecoration;
 
-      expect(decoration.boxShadow, isNotNull);
+      // The border alone reads as a wireframe and the shadow alone loses the
+      // card's edge against white content inside it, so a resting card has to
+      // have both.
       expect(decoration.boxShadow, isNotEmpty);
-      expect(decoration.border, isNull);
+      expect(decoration.border, isNotNull);
+      expect(decoration.color, TyloSurface.card);
     });
 
-    testWidgets('outlines only when highlighted', (tester) async {
+    testWidgets('highlighting tints the fill and thickens the border',
+        (tester) async {
       await tester.pumpWidget(
         _wrap(const TyloCard(highlighted: true, child: Text('x'))),
       );
@@ -31,7 +35,16 @@ void main() {
       final box = tester
           .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
           .first;
-      expect((box.decoration! as BoxDecoration).border, isNotNull);
+      final decoration = box.decoration! as BoxDecoration;
+
+      expect(decoration.color, TyloBrand.subtle);
+      expect(
+        (decoration.border! as Border).top.color,
+        TyloBrand.defaultColor,
+      );
+      // A highlighted card is already distinguished by fill and outline;
+      // adding elevation on top would make it float off the page.
+      expect(decoration.boxShadow, isNull);
     });
   });
 

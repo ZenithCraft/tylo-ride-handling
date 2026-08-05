@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../router.dart';
 import '../state/app_scope.dart';
 import '../theme/tokens.dart';
+import '../theme/typography.dart';
 import '../widgets/tylo_widgets.dart';
 
 /// Soft prompt for push permission.
@@ -49,44 +50,52 @@ class _PushOptInScreenState extends State<PushOptInScreen> {
             loading: _busy,
             onPressed: _enable,
           ),
+          const SizedBox(height: TyloSpacing.x3xs),
           TextButton(
             onPressed: _busy ? null : _skip,
+            style: TextButton.styleFrom(
+              foregroundColor: TyloText.secondary,
+              textStyle: TyloType.bodyStrong,
+            ),
             child: const Text('Not now'),
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.only(top: TyloSpacing.x4xl),
+      child: const Padding(
+        padding: EdgeInsets.only(top: TyloSpacing.x4xl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
-              Icons.notifications_active_outlined,
-              size: 56,
-              color: TyloBrand.defaultColor,
+            TyloIconChip(
+              icon: Icons.notifications_active_outlined,
+              size: 72,
             ),
-            const SizedBox(height: TyloSpacing.lg),
+            SizedBox(height: TyloSpacing.lg),
 
-            Text("You're on the list",
-                style: Theme.of(context).textTheme.displayLarge),
-            const SizedBox(height: TyloSpacing.x2xs),
-            Text(
-              'TYLO launches in Miami-Dade and Broward soon. Turn on notifications and we will tell you the moment you can start driving.',
-              style: Theme.of(context).textTheme.bodyLarge,
+            TyloHeading(
+              title: "You're on the list",
+              subtitle:
+                  'TYLO launches in Miami-Dade and Broward soon. Turn on notifications and we will tell you the moment you can start driving.',
             ),
-            const SizedBox(height: TyloSpacing.x2xl),
 
-            const _Reason(
-              icon: Icons.rocket_launch_outlined,
-              text: 'The day TYLO goes live in your city',
-            ),
-            const _Reason(
-              icon: Icons.description_outlined,
-              text: 'If a document needs re-uploading',
-            ),
-            const _Reason(
-              icon: Icons.trending_up,
-              text: 'When your waitlist position moves',
+            TyloListCard(
+              children: [
+                TyloListRow(
+                  icon: Icons.rocket_launch_outlined,
+                  label: 'Launch day',
+                  value: 'The day TYLO goes live in your city',
+                ),
+                TyloListRow(
+                  icon: Icons.description_outlined,
+                  label: 'Document updates',
+                  value: 'If something needs re-uploading',
+                ),
+                TyloListRow(
+                  icon: Icons.trending_up_rounded,
+                  label: 'Your position',
+                  value: 'When your place in line moves',
+                ),
+              ],
             ),
           ],
         ),
@@ -95,25 +104,3 @@ class _PushOptInScreenState extends State<PushOptInScreen> {
   }
 }
 
-class _Reason extends StatelessWidget {
-  const _Reason({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: TyloSpacing.md),
-      child: Row(
-        children: [
-          Icon(icon, size: 22, color: TyloText.tertiary),
-          const SizedBox(width: TyloSpacing.x2xs),
-          Expanded(
-            child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
-          ),
-        ],
-      ),
-    );
-  }
-}
