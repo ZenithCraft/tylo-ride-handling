@@ -157,23 +157,31 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // The pager needs a bounded height, but the copy inside
+                        // it grows with the platform text-scale setting. The
+                        // box is sized for the longest slide at default scale
+                        // and each slide scrolls inside it, so a driver with
+                        // large type set gets a scrollable slide rather than a
+                        // clipped one.
                         SizedBox(
-                          height: 196,
+                          height: 210,
                           child: PageView.builder(
                             controller: _controller,
                             onPageChanged: (i) => setState(() => _page = i),
                             itemCount: _slides.length,
                             itemBuilder: (context, i) {
                               final slide = _slides[i];
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  TyloIconChip(icon: slide.icon, size: 48),
-                                  const SizedBox(height: TyloSpacing.md),
-                                  Text(slide.title, style: TyloType.title),
-                                  const SizedBox(height: TyloSpacing.x2xs),
-                                  Text(slide.body, style: TyloType.body),
-                                ],
+                              return SingleChildScrollView(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    TyloIconChip(icon: slide.icon, size: 48),
+                                    const SizedBox(height: TyloSpacing.md),
+                                    Text(slide.title, style: TyloType.title),
+                                    const SizedBox(height: TyloSpacing.x2xs),
+                                    Text(slide.body, style: TyloType.body),
+                                  ],
+                                ),
                               );
                             },
                           ),
