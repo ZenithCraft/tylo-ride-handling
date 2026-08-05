@@ -115,4 +115,14 @@ export const LEGAL = {
   termsUrl: process.env.LEGAL_TERMS_URL ?? 'https://tylo.app/terms',
   supportUrl: process.env.SUPPORT_URL ?? 'https://tylo.app/support',
   supportEmail: process.env.SUPPORT_EMAIL ?? 'support@tylo.app',
+
+  /**
+   * Where the forced-update screen sends the driver.
+   *
+   * A single URL that redirects on user agent, rather than two store links:
+   * the App Store id does not exist until the first submission is accepted,
+   * and the update wall has to work before then. Override once both listings
+   * are live if a direct link is preferred.
+   */
+  updateUrl: process.env.APP_UPDATE_URL ?? 'https://tylo.app/app',
 };

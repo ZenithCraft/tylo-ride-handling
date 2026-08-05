@@ -66,13 +66,18 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('This cannot be undone',
-              style: Theme.of(context).textTheme.displayLarge),
-          const SizedBox(height: TyloSpacing.md),
+          TyloIconChip(
+            icon: Icons.warning_amber_rounded,
+            size: 64,
+            background: TyloPalette.error25.withValues(alpha: 0.3),
+            foreground: TyloStatus.danger,
+          ),
+          const SizedBox(height: TyloSpacing.lg),
+          const TyloHeading(
+            title: 'This cannot be undone',
+            subtitle: 'Deleting your account removes:',
+          ),
 
-          Text('Deleting your account removes:',
-              style: Theme.of(context).textTheme.bodyLarge),
-          const SizedBox(height: TyloSpacing.x2xs),
           const _Bullet('Your pre-registration and waitlist position'),
           const _Bullet('Your vehicle details'),
           const _Bullet('Every document you uploaded'),

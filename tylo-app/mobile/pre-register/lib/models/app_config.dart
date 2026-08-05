@@ -119,6 +119,7 @@ class Legal {
     required this.termsUrl,
     required this.supportUrl,
     required this.supportEmail,
+    required this.updateUrl,
   });
 
   final String privacyUrl;
@@ -126,11 +127,17 @@ class Legal {
   final String supportUrl;
   final String supportEmail;
 
+  /// Where the forced-update wall sends the driver. It has a compiled-in
+  /// default because the 426 that raises that screen can also block the call
+  /// that would have supplied this value.
+  final String updateUrl;
+
   static const fallback = Legal(
     privacyUrl: 'https://tylo.app/privacy',
     termsUrl: 'https://tylo.app/terms',
     supportUrl: 'https://tylo.app/support',
     supportEmail: 'support@tylo.app',
+    updateUrl: 'https://tylo.app/app',
   );
 
   factory Legal.fromJson(Map<String, dynamic> json) => Legal(
@@ -138,6 +145,7 @@ class Legal {
         termsUrl: json['termsUrl'] as String? ?? fallback.termsUrl,
         supportUrl: json['supportUrl'] as String? ?? fallback.supportUrl,
         supportEmail: json['supportEmail'] as String? ?? fallback.supportEmail,
+        updateUrl: json['updateUrl'] as String? ?? fallback.updateUrl,
       );
 }
 
