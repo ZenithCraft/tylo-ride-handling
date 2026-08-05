@@ -24,11 +24,6 @@ dependencies:
   share_plus: ^10.0.2
   package_info_plus: ^8.0.2
 
-  # Baloo Bhai 2 and Montserrat come from the design file's Families
-  # collection. Bundle the TTFs before store submission so first launch does
-  # not depend on the network.
-  google_fonts: ^6.2.1
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -39,3 +34,16 @@ flutter:
 
   assets:
     - assets/images/
+
+  # Baloo Bhai 2 (display) and Montserrat (UI/body) are the two families in the
+  # design file's Families collection. Both are bundled as variable fonts so a
+  # cold launch never waits on the network — weights are selected per style
+  # with FontVariation('wght', n) in theme/typography.dart rather than by
+  # shipping eight static cuts.
+  fonts:
+    - family: Baloo Bhai 2
+      fonts:
+        - asset: assets/fonts/BalooBhai2-Variable.ttf
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat-Variable.ttf
