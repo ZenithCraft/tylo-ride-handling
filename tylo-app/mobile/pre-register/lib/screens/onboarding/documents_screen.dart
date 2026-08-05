@@ -111,18 +111,12 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             const SizedBox(height: TyloSpacing.x2xl),
           ],
 
-          Text(
-            fixingRejections ? 'Update your documents' : 'Your documents',
-            style: Theme.of(context).textTheme.displayLarge,
-          ),
-          const SizedBox(height: TyloSpacing.x2xs),
-          Text(
-            fixingRejections
+          TyloHeading(
+            title: fixingRejections ? 'Update your documents' : 'Your documents',
+            subtitle: fixingRejections
                 ? 'One or more documents need to be re-uploaded before we can approve you.'
                 : 'Photos are fine. We check these before launch, so they do not have to be perfect today.',
-            style: Theme.of(context).textTheme.bodyLarge,
           ),
-          const SizedBox(height: TyloSpacing.x2xl),
 
           for (final document in documents)
             TyloDocumentTile(

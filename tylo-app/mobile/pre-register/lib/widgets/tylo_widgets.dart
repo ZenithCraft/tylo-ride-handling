@@ -565,6 +565,70 @@ class TyloTextField extends StatelessWidget {
   }
 }
 
+/// Labelled select, styled to match [TyloTextField].
+///
+/// A bare `DropdownButtonFormField` inherits Material's own metrics and sits a
+/// few pixels shorter than the text fields either side of it, which is enough
+/// to make a stacked form look misaligned without it being obvious why.
+class TyloDropdown<T> extends StatelessWidget {
+  const TyloDropdown({
+    super.key,
+    required this.label,
+    required this.items,
+    required this.onChanged,
+    this.value,
+    this.hint,
+    this.prefixIcon,
+    this.loading = false,
+  });
+
+  final String label;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?> onChanged;
+  final T? value;
+  final String? hint;
+  final IconData? prefixIcon;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(
+            left: TyloSpacing.x4xs,
+            bottom: TyloSpacing.x3xs,
+          ),
+          child: Text(label, style: TyloType.sectionLabel),
+        ),
+        if (loading)
+          const TyloSkeleton(height: 58, radius: TyloRadius.lg)
+        else
+          DropdownButtonFormField<T>(
+            initialValue: value,
+            items: items,
+            onChanged: onChanged,
+            isExpanded: true,
+            borderRadius: BorderRadius.circular(TyloRadius.lg),
+            dropdownColor: TyloSurface.card,
+            style: TyloType.cardTitle.copyWith(fontSize: 15),
+            icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                color: TyloText.tertiary),
+            hint: hint == null
+                ? null
+                : Text(hint!, style: TyloType.body.copyWith(color: TyloText.tertiary)),
+            decoration: InputDecoration(
+              prefixIcon: prefixIcon == null
+                  ? null
+                  : Icon(prefixIcon, size: 20, color: TyloText.tertiary),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// Segmented code entry backed by a single field.
 ///
 /// One hidden input rather than one per digit: it keeps platform SMS autofill

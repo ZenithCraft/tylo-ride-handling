@@ -90,18 +90,17 @@ class _VehicleInfoScreenState extends State<VehicleInfoScreen> {
           ),
           const SizedBox(height: TyloSpacing.x2xl),
 
-          Text('Your vehicle', style: Theme.of(context).textTheme.displayLarge),
-          const SizedBox(height: TyloSpacing.x2xs),
-          Text(
-            'The car you plan to drive. You can change this before launch.',
-            style: Theme.of(context).textTheme.bodyLarge,
+          const TyloHeading(
+            title: 'Your vehicle',
+            subtitle:
+                'The car you plan to drive. You can change this before launch.',
           ),
-          const SizedBox(height: TyloSpacing.x2xl),
 
           TyloTextField(
             label: 'Make',
             controller: _make,
             hint: 'Toyota',
+            prefixIcon: Icons.directions_car_outlined,
             textCapitalization: TextCapitalization.words,
             onChanged: (_) => setState(() {}),
           ),
@@ -110,16 +109,17 @@ class _VehicleInfoScreenState extends State<VehicleInfoScreen> {
             label: 'Model',
             controller: _model,
             hint: 'Camry',
+            prefixIcon: Icons.tag_outlined,
             textCapitalization: TextCapitalization.words,
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: TyloSpacing.lg),
 
-          Text('Year', style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: TyloSpacing.x3xs),
-          DropdownButtonFormField<int>(
-            initialValue: _year,
-            hint: const Text('Select a year'),
+          TyloDropdown<int>(
+            label: 'Year',
+            value: _year,
+            hint: 'Select a year',
+            prefixIcon: Icons.calendar_today_outlined,
             items: _years
                 .map((y) => DropdownMenuItem(value: y, child: Text('$y')))
                 .toList(),
@@ -131,6 +131,7 @@ class _VehicleInfoScreenState extends State<VehicleInfoScreen> {
             label: 'Colour (optional)',
             controller: _colour,
             hint: 'Silver',
+            prefixIcon: Icons.palette_outlined,
             textCapitalization: TextCapitalization.words,
           ),
           const SizedBox(height: TyloSpacing.lg),
@@ -138,6 +139,7 @@ class _VehicleInfoScreenState extends State<VehicleInfoScreen> {
             label: 'Licence plate (optional)',
             controller: _plate,
             hint: '8ABC123',
+            prefixIcon: Icons.confirmation_number_outlined,
             textCapitalization: TextCapitalization.characters,
             maxLength: 12,
           ),

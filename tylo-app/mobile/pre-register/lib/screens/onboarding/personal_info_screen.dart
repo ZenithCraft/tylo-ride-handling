@@ -102,17 +102,16 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
           ),
           const SizedBox(height: TyloSpacing.x2xl),
 
-          Text('About you', style: Theme.of(context).textTheme.displayLarge),
-          const SizedBox(height: TyloSpacing.x2xs),
-          Text(
-            'Use your legal name, exactly as it appears on your driving licence.',
-            style: Theme.of(context).textTheme.bodyLarge,
+          const TyloHeading(
+            title: 'About you',
+            subtitle:
+                'Use your legal name, exactly as it appears on your driving licence.',
           ),
-          const SizedBox(height: TyloSpacing.x2xl),
 
           TyloTextField(
             label: 'First name',
             controller: _firstName,
+            prefixIcon: Icons.person_outline_rounded,
             textCapitalization: TextCapitalization.words,
             autofillHints: const [AutofillHints.givenName],
             onChanged: (_) => setState(() {}),
@@ -121,25 +120,24 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
           TyloTextField(
             label: 'Last name',
             controller: _lastName,
+            prefixIcon: Icons.badge_outlined,
             textCapitalization: TextCapitalization.words,
             autofillHints: const [AutofillHints.familyName],
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: TyloSpacing.lg),
 
-          Text('Where you will drive', style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: TyloSpacing.x3xs),
-          if (_loadingCities)
-            const LinearProgressIndicator()
-          else
-            DropdownButtonFormField<String>(
-              initialValue: _cityId,
-              hint: const Text('Select a city'),
-              items: _cities
-                  .map((c) => DropdownMenuItem(value: c.id, child: Text(c.label)))
-                  .toList(),
-              onChanged: (v) => setState(() => _cityId = v),
-            ),
+          TyloDropdown<String>(
+            label: 'Where you will drive',
+            value: _cityId,
+            hint: 'Select a city',
+            prefixIcon: Icons.location_on_outlined,
+            loading: _loadingCities,
+            items: _cities
+                .map((c) => DropdownMenuItem(value: c.id, child: Text(c.label)))
+                .toList(),
+            onChanged: (v) => setState(() => _cityId = v),
+          ),
 
           if (_error != null) ...[
             const SizedBox(height: TyloSpacing.md),

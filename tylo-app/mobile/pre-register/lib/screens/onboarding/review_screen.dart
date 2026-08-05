@@ -6,6 +6,7 @@ import '../../router.dart';
 import '../../models/preregistration.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
+import '../../theme/typography.dart';
 import '../../widgets/tylo_widgets.dart';
 
 class ReviewScreen extends StatefulWidget {
@@ -69,39 +70,52 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ),
           const SizedBox(height: TyloSpacing.x2xl),
 
-          Text('Almost done', style: Theme.of(context).textTheme.displayLarge),
-          const SizedBox(height: TyloSpacing.x2xs),
-          Text(
-            'Submit to claim your place on the TYLO driver waitlist. You can still update your details afterwards.',
-            style: Theme.of(context).textTheme.bodyLarge,
+          const TyloHeading(
+            title: 'Almost done',
+            subtitle:
+                'Submit to claim your place on the TYLO driver waitlist. You can still update your details afterwards.',
           ),
-          const SizedBox(height: TyloSpacing.x2xl),
 
-          TyloCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Documents', style: Theme.of(context).textTheme.labelLarge),
-                const SizedBox(height: TyloSpacing.x2xs),
-                for (final d in app?.documents ?? const <DocumentState>[])
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(d.type.title,
-                            style: Theme.of(context).textTheme.bodyLarge),
-                        TyloBadge(
-                          label: d.status == DocumentStatus.missing ? 'Missing' : 'Provided',
-                          tone: d.status == DocumentStatus.missing
-                              ? TyloBadgeTone.danger
-                              : TyloBadgeTone.success,
-                        ),
-                      ],
-                    ),
+          const TyloSectionLabel('Documents'),
+          TyloListCard(
+            children: [
+              for (final d in app?.documents ?? const <DocumentState>[])
+                TyloListRow(
+                  icon: switch (d.type) {
+                    DocumentType.license => Icons.badge_outlined,
+                    DocumentType.insurance => Icons.verified_user_outlined,
+                    DocumentType.registration => Icons.directions_car_outlined,
+                  },
+                  label: d.type.title,
+                  trailing: TyloBadge(
+                    label: d.status == DocumentStatus.missing
+                        ? 'Missing'
+                        : 'Provided',
+                    tone: d.status == DocumentStatus.missing
+                        ? TyloBadgeTone.danger
+                        : TyloBadgeTone.success,
+                    icon: d.status == DocumentStatus.missing
+                        ? Icons.priority_high_rounded
+                        : Icons.check_rounded,
                   ),
-              ],
-            ),
+                ),
+            ],
+          ),
+          const SizedBox(height: TyloSpacing.lg),
+
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.schedule_rounded,
+                  size: 16, color: TyloText.tertiary),
+              const SizedBox(width: TyloSpacing.x3xs),
+              Expanded(
+                child: Text(
+                  'We review pre-registrations before launch and will let you know if anything needs re-uploading.',
+                  style: TyloType.caption,
+                ),
+              ),
+            ],
           ),
 
           if (_error != null) ...[
