@@ -1,11 +1,11 @@
 {
-    "name": "tylo_driver",
-    "short_name": "tylo_driver",
+    "name": "TYLO Driver",
+    "short_name": "TYLO",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#5109DD",
+    "theme_color": "#5109DD",
+    "description": "Pre-register to drive with TYLO. Keep 100% of your fare.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
