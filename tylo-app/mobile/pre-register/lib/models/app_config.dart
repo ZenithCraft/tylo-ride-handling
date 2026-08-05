@@ -108,18 +108,53 @@ class CityLaunch {
   }
 }
 
+/// Where the account menu's legal and support rows point.
+///
+/// Served rather than compiled in: Apple rejects a dead privacy-policy link,
+/// and counsel revises these documents on a schedule that should not be tied to
+/// store review. Defaults keep the rows working against an older backend.
+class Legal {
+  const Legal({
+    required this.privacyUrl,
+    required this.termsUrl,
+    required this.supportUrl,
+    required this.supportEmail,
+  });
+
+  final String privacyUrl;
+  final String termsUrl;
+  final String supportUrl;
+  final String supportEmail;
+
+  static const fallback = Legal(
+    privacyUrl: 'https://tylo.app/privacy',
+    termsUrl: 'https://tylo.app/terms',
+    supportUrl: 'https://tylo.app/support',
+    supportEmail: 'support@tylo.app',
+  );
+
+  factory Legal.fromJson(Map<String, dynamic> json) => Legal(
+        privacyUrl: json['privacyUrl'] as String? ?? fallback.privacyUrl,
+        termsUrl: json['termsUrl'] as String? ?? fallback.termsUrl,
+        supportUrl: json['supportUrl'] as String? ?? fallback.supportUrl,
+        supportEmail: json['supportEmail'] as String? ?? fallback.supportEmail,
+      );
+}
+
 class AppConfig {
   const AppConfig({
     required this.membershipPlans,
     required this.requirements,
     required this.comparison,
     required this.cities,
+    required this.legal,
   });
 
   final List<MembershipPlan> membershipPlans;
   final List<Requirement> requirements;
   final Comparison comparison;
   final List<CityLaunch> cities;
+  final Legal legal;
 
   factory AppConfig.fromJson(Map<String, dynamic> json) => AppConfig(
         membershipPlans: (json['membershipPlans'] as List<dynamic>)
@@ -132,6 +167,9 @@ class AppConfig {
         cities: (json['cities'] as List<dynamic>)
             .map((e) => CityLaunch.fromJson(e as Map<String, dynamic>))
             .toList(),
+        legal: json['legal'] == null
+            ? Legal.fallback
+            : Legal.fromJson(json['legal'] as Map<String, dynamic>),
       );
 
   CityLaunch? cityByName(String name) {

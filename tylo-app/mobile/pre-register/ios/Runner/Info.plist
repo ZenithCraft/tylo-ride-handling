@@ -7,7 +7,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Tylo Driver</string>
+	<string>TYLO Driver</string>
+	<!-- Required by image_picker. Without these keys iOS terminates the app the
+	     first time a driver taps Upload, rather than showing a denial. The
+	     strings are user-visible in the permission sheet, so they say what the
+	     photo is for. -->
+	<key>NSCameraUsageDescription</key>
+	<string>TYLO uses the camera so you can photograph your licence, insurance and vehicle registration for pre-registration.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>TYLO needs access to your photos so you can upload existing pictures of your licence, insurance and vehicle registration.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

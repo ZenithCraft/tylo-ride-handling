@@ -6,6 +6,7 @@ import { Public } from '../auth/decorators/public.decorator';
 import {
   COMPARISON,
   DRIVER_REQUIREMENTS,
+  LEGAL,
   MEMBERSHIP_PLANS,
 } from './app-content';
 
@@ -31,6 +32,7 @@ export class AppConfigController {
       membershipPlans: MEMBERSHIP_PLANS,
       requirements: DRIVER_REQUIREMENTS,
       comparison: COMPARISON,
+      legal: LEGAL,
       cities: cities.map((c) => ({
         id: c.id,
         name: c.name,

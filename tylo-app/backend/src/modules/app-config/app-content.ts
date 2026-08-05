@@ -98,3 +98,21 @@ export const COMPARISON = {
   defaultTripsPerWeek: 40,
   defaultAverageFareCents: 1800,
 };
+
+/**
+ * Destinations for the legal and support entries in the account menu.
+ *
+ * Apple rejects an app whose privacy-policy link goes nowhere, and on a thin
+ * app reviewers tap every row. Served rather than hardcoded for the same reason
+ * as everything else here: counsel revises these documents on their own
+ * schedule, and a URL change should not need a store review.
+ *
+ * Override per environment with LEGAL_PRIVACY_URL / LEGAL_TERMS_URL /
+ * SUPPORT_URL / SUPPORT_EMAIL.
+ */
+export const LEGAL = {
+  privacyUrl: process.env.LEGAL_PRIVACY_URL ?? 'https://tylo.app/privacy',
+  termsUrl: process.env.LEGAL_TERMS_URL ?? 'https://tylo.app/terms',
+  supportUrl: process.env.SUPPORT_URL ?? 'https://tylo.app/support',
+  supportEmail: process.env.SUPPORT_EMAIL ?? 'support@tylo.app',
+};

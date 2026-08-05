@@ -1,4 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The Flutter template declares INTERNET only in the debug and profile
+         manifests, because the tool needs it for hot reload. A release build
+         that talks to an API must declare it here or every request fails on a
+         store install while working perfectly in development. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Document capture. CAMERA is optional so the app still installs on
+         devices without one — a driver can pick an existing photo instead. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+
+    <!-- Push registration for the launch announcement. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
     <application
         android:label="TYLO Driver"
         android:name="${applicationName}"

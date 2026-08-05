@@ -24,6 +24,11 @@ dependencies:
   share_plus: ^10.0.2
   package_info_plus: ^8.0.2
 
+  # Opens the privacy policy, terms and support destinations. Apple rejects an
+  # app whose policy link goes nowhere, and on a thin app reviewers tap
+  # everything.
+  url_launcher: ^6.3.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
