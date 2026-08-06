@@ -77,6 +77,16 @@ const schema = z.object({
   /** clients older than this are refused with 426 */
   MIN_APP_VERSION: z.string().default('1.0.0'),
   ACCOUNT_PURGE_DAYS: z.coerce.number().int().positive().default(30),
+
+  /** Where the link in a verification or reset email points. */
+  APP_LINK_BASE_URL: z.string().default('https://links.tylo.app'),
+  /** Deliberately short: a mailbox is a weaker credential than a password. */
+  EMAIL_VERIFICATION_TTL_HOURS: z.coerce.number().int().positive().default(24),
+  PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(30),
+
+  /** Apple and Google client identifiers, used as the expected `aud` claim. */
+  APPLE_CLIENT_IDS: z.string().default(''),
+  GOOGLE_CLIENT_IDS: z.string().default(''),
 });
 
 export type AppConfig = z.infer<typeof schema> & {
