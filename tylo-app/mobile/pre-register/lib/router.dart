@@ -11,9 +11,12 @@ import 'screens/info/earnings_screen.dart';
 import 'screens/info/membership_screen.dart';
 import 'screens/info/requirements_screen.dart';
 import 'screens/onboarding/documents_screen.dart';
+import 'screens/onboarding/get_started_screen.dart';
+import 'screens/onboarding/licence_screen.dart';
 import 'screens/onboarding/personal_info_screen.dart';
-import 'screens/onboarding/review_screen.dart';
+import 'screens/onboarding/under_review_screen.dart';
 import 'screens/onboarding/vehicle_info_screen.dart';
+import 'screens/onboarding/verification_screen.dart';
 import 'screens/push_opt_in_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/upgrade_screen.dart';
@@ -26,17 +29,25 @@ abstract final class Routes {
   static const upgrade = '/upgrade';
 
   static const welcome = '/welcome';
+  static const signIn = '/sign-in';
   static const signUp = '/sign-up';
   static const otp = '/otp';
+  static const verifyEmail = '/verify-email';
 
   static const membership = '/membership';
   static const earnings = '/earnings';
   static const requirements = '/requirements';
 
+  /// Step 1 of 6. Owns no server state — it is the pitch, not a form.
+  static const getStarted = '/onboarding/get-started';
   static const personalInfo = '/onboarding/personal-info';
+  static const licence = '/onboarding/licence';
   static const vehicleInfo = '/onboarding/vehicle';
   static const documents = '/onboarding/documents';
-  static const review = '/onboarding/review';
+  static const verification = '/onboarding/verification';
+
+  /// Shown after submitting, before the waitlist becomes the home screen.
+  static const underReview = '/under-review';
 
   static const pushOptIn = '/push-opt-in';
   static const waitlist = '/waitlist';
@@ -91,10 +102,13 @@ GoRouter buildRouter(AppState state) {
         },
       ),
 
+      GoRoute(path: Routes.getStarted, builder: (_, __) => const GetStartedScreen()),
       GoRoute(path: Routes.personalInfo, builder: (_, __) => const PersonalInfoScreen()),
+      GoRoute(path: Routes.licence, builder: (_, __) => const LicenceScreen()),
       GoRoute(path: Routes.vehicleInfo, builder: (_, __) => const VehicleInfoScreen()),
       GoRoute(path: Routes.documents, builder: (_, __) => const DocumentsScreen()),
-      GoRoute(path: Routes.review, builder: (_, __) => const ReviewScreen()),
+      GoRoute(path: Routes.verification, builder: (_, __) => const VerificationScreen()),
+      GoRoute(path: Routes.underReview, builder: (_, __) => const UnderReviewScreen()),
 
       GoRoute(path: Routes.pushOptIn, builder: (_, __) => const PushOptInScreen()),
       GoRoute(path: Routes.waitlist, builder: (_, __) => const WaitlistScreen()),
@@ -165,17 +179,20 @@ String? _redirect(AppState state, String location) {
 /// backwards so a driver can correct an earlier answer.
 String? _onboardingRedirect(PreregistrationState app, String location) {
   const order = [
+    Routes.getStarted,
     Routes.personalInfo,
+    Routes.licence,
     Routes.vehicleInfo,
     Routes.documents,
-    Routes.review,
+    Routes.verification,
   ];
 
   final target = switch (app.nextStep) {
     OnboardingStep.personalInfo || null => Routes.personalInfo,
+    OnboardingStep.license => Routes.licence,
     OnboardingStep.vehicleInfo => Routes.vehicleInfo,
     OnboardingStep.documents => Routes.documents,
-    OnboardingStep.review => Routes.review,
+    OnboardingStep.verification => Routes.verification,
   };
 
   // Account and its deletion screen must stay reachable mid-onboarding —

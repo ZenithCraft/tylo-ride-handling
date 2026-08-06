@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api_exception.dart';
+import '../../models/preregistration.dart';
 import '../../router.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
+import '../../theme/typography.dart';
 import '../../widgets/tylo_widgets.dart';
 
 class VehicleInfoScreen extends StatefulWidget {
@@ -75,26 +77,26 @@ class _VehicleInfoScreenState extends State<VehicleInfoScreen> {
     final app = AppScope.of(context).application;
 
     return TyloScaffold(
+      title: 'Vehicle Details',
+      stepCounter: TyloStepCounter(
+        position: app?.flow.positionOf(OnboardingStep.vehicleInfo) ?? 4,
+        total: app?.flow.totalSteps ?? 6,
+      ),
       footer: TyloButton(
-        label: 'Continue',
+        label: 'Next',
         loading: _busy,
         onPressed: _valid ? _save : null,
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TyloStepper(
-            steps: const ['Your details', 'Your vehicle', 'Documents', 'Review'],
-            current: 1,
-            completed: app?.completedSteps.map((s) => s.index).toList() ?? const [],
+          const SizedBox(height: TyloSpacing.md),
+          Text(
+            'Enter your vehicle information',
+            style: TyloType.title,
+            textAlign: TextAlign.center,
           ),
           const SizedBox(height: TyloSpacing.x2xl),
-
-          const TyloHeading(
-            title: 'Your vehicle',
-            subtitle:
-                'The car you plan to drive. You can change this before launch.',
-          ),
 
           TyloTextField(
             label: 'Make',

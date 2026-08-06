@@ -7,6 +7,7 @@ import '../../models/preregistration.dart';
 import '../../router.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
+import '../../theme/typography.dart';
 import '../../widgets/tylo_widgets.dart';
 
 class DocumentsScreen extends StatefulWidget {
@@ -83,40 +84,49 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context).application;
-    final documents = app?.documents ?? const <DocumentState>[];
-    final allProvided =
-        documents.isNotEmpty && documents.every((d) => d.status != DocumentStatus.missing);
 
     // Entered from the waitlist because something was rejected, rather than as
-    // part of the first run through onboarding.
+    // part of the first run through onboarding. In that case every document is
+    // in scope, including the licence.
     final fixingRejections = app != null && !app.isDraft;
 
+    final documents = fixingRejections
+        ? (app.documents)
+        : (app?.vehicleDocuments ?? const <DocumentState>[]);
+
+    // Inspection never gates the step — see REQUIRED_DOCUMENTS on the server.
+    final requiredProvided = documents
+        .where((d) => d.required)
+        .every((d) => d.status != DocumentStatus.missing);
+
     return TyloScaffold(
+      title: fixingRejections ? 'Your documents' : 'Upload Documents',
       showBack: fixingRejections,
+      stepCounter: fixingRejections
+          ? null
+          : TyloStepCounter(
+              position: app?.flow.positionOf(OnboardingStep.documents) ?? 5,
+              total: app?.flow.totalSteps ?? 6,
+            ),
       footer: fixingRejections
           ? null
           : TyloButton(
-              label: 'Continue',
-              onPressed: allProvided ? () => context.go(Routes.review) : null,
+              label: 'Next',
+              onPressed:
+                  requiredProvided ? () => context.go(Routes.verification) : null,
             ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!fixingRejections) ...[
-            TyloStepper(
-              steps: const ['Your details', 'Your vehicle', 'Documents', 'Review'],
-              current: 2,
-              completed: app?.completedSteps.map((s) => s.index).toList() ?? const [],
-            ),
-            const SizedBox(height: TyloSpacing.x2xl),
-          ],
-
-          TyloHeading(
-            title: fixingRejections ? 'Update your documents' : 'Your documents',
-            subtitle: fixingRejections
-                ? 'One or more documents need to be re-uploaded before we can approve you.'
-                : 'Photos are fine. We check these before launch, so they do not have to be perfect today.',
+          const SizedBox(height: TyloSpacing.md),
+          Text(
+            fixingRejections
+                ? 'One or more documents need re-uploading'
+                : 'Please upload clear photos of your vehicle documents',
+            style: TyloType.title,
+            textAlign: TextAlign.center,
           ),
+          const SizedBox(height: TyloSpacing.x2xl),
 
           for (final document in documents)
             TyloDocumentTile(

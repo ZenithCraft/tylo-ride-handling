@@ -66,10 +66,11 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: TyloSurface.card,
-        // Taller than Material's default. A 56pt field matches the button
-        // height, which is what makes a stacked form read as one rhythm.
+        // Taller than Material's default and generously inset, because the
+        // field is a pill: at this radius the corners eat the horizontal
+        // space text would otherwise sit in.
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: TyloSpacing.md,
+          horizontal: TyloSpacing.lg,
           vertical: 18,
         ),
         border: _border(TyloElevation.hairline, TyloStroke.md),
@@ -100,9 +101,13 @@ abstract final class AppTheme {
     );
   }
 
+  /// Fields are pills, matching the design. `pilled` is a very large radius
+  /// rather than a true capsule, which Flutter resolves to half the height on
+  /// a rectangle — the effect is the same and it survives a field growing a
+  /// second line.
   static OutlineInputBorder _border(Color colour, double width) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(TyloRadius.lg),
+        borderRadius: BorderRadius.circular(TyloRadius.pilled),
         borderSide: BorderSide(color: colour, width: width),
       );
 

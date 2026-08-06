@@ -6,6 +6,7 @@ import '../../models/preregistration.dart';
 import '../../router.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
+import '../../theme/typography.dart';
 import '../../widgets/tylo_widgets.dart';
 
 class PersonalInfoScreen extends StatefulWidget {
@@ -86,27 +87,26 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     final app = AppScope.of(context).application;
 
     return TyloScaffold(
-      showBack: false,
+      title: 'Personal Information',
+      stepCounter: TyloStepCounter(
+        position: app?.flow.positionOf(OnboardingStep.personalInfo) ?? 2,
+        total: app?.flow.totalSteps ?? 6,
+      ),
       footer: TyloButton(
-        label: 'Continue',
+        label: 'Next',
         loading: _busy,
         onPressed: _valid ? _save : null,
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TyloStepper(
-            steps: const ['Your details', 'Your vehicle', 'Documents', 'Review'],
-            current: 0,
-            completed: app?.completedSteps.map((s) => s.index).toList() ?? const [],
+          const SizedBox(height: TyloSpacing.md),
+          Text(
+            'Tell us about yourself',
+            style: TyloType.title,
+            textAlign: TextAlign.center,
           ),
           const SizedBox(height: TyloSpacing.x2xl),
-
-          const TyloHeading(
-            title: 'About you',
-            subtitle:
-                'Use your legal name, exactly as it appears on your driving licence.',
-          ),
 
           TyloTextField(
             label: 'First name',

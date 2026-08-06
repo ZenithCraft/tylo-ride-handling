@@ -102,6 +102,13 @@ class PreregistrationRepository {
         if (plate != null && plate.isNotEmpty) 'plate': plate,
       }));
 
+  /// Marks the verification step seen. Records no consent — see the backend
+  /// controller and `VerificationScreen` for why.
+  Future<PreregistrationState> acknowledgeVerification() async =>
+      PreregistrationState.fromJson(
+        await _api.post('/preregistration/verification/acknowledge'),
+      );
+
   Future<PreregistrationState> submit() async =>
       PreregistrationState.fromJson(await _api.post('/preregistration/submit'));
 }

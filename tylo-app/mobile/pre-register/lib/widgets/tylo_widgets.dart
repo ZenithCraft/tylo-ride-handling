@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart' show ImageSource;
 
 import '../models/preregistration.dart';
 import '../theme/app_theme.dart';
@@ -76,13 +77,25 @@ class TyloLogo extends StatelessWidget {
   }
 }
 
-enum TyloButtonVariant { primary, secondary, tertiary, danger }
+enum TyloButtonVariant {
+  primary,
+
+  /// White pill with a hairline — "Continue with Apple", "Take Selfie",
+  /// "Open my email". Carries an icon well because the fill is neutral.
+  secondary,
+
+  /// Text only, no fill.
+  tertiary,
+
+  /// Near-black pill. Used once per screen at most, for the action that is an
+  /// alternative to the primary rather than a lesser version of it — "Create
+  /// Account" beneath "Sign In".
+  dark,
+
+  danger,
+}
 
 /// The single action a screen is asking for.
-///
-/// Rounded-rectangle rather than pilled, matching the main app: a pill reads as
-/// a chip or a filter, and at full width it makes the screen look like a
-/// landing page rather than a form.
 class TyloButton extends StatefulWidget {
   const TyloButton({
     super.key,
@@ -92,6 +105,7 @@ class TyloButton extends StatefulWidget {
     this.loading = false,
     this.fullWidth = true,
     this.icon,
+    this.trailingChevron = false,
   });
 
   final String label;
@@ -100,6 +114,12 @@ class TyloButton extends StatefulWidget {
   final bool loading;
   final bool fullWidth;
   final Widget? icon;
+
+  /// Pins a chevron to the right edge, as the provider buttons do. It sits
+  /// outside the centred label rather than after it, so "Continue with Apple"
+  /// and "Continue with Google" keep their text on the same axis despite
+  /// different widths.
+  final bool trailingChevron;
 
   @override
   State<TyloButton> createState() => _TyloButtonState();
@@ -119,14 +139,21 @@ class _TyloButtonState extends State<TyloButton> {
           TyloText.inverse,
           null,
         ),
+      // Neutral fill and a hairline, not a brand outline: these sit in a stack
+      // with the primary action and must not compete with it.
       TyloButtonVariant.secondary => (
           TyloSurface.card,
-          TyloBrand.defaultColor,
-          TyloBrand.defaultColor,
+          TyloText.primary,
+          TyloElevation.hairline,
         ),
       TyloButtonVariant.tertiary => (
           Colors.transparent,
           TyloBrand.defaultColor,
+          null,
+        ),
+      TyloButtonVariant.dark => (
+          TyloPalette.neutral1000,
+          TyloText.inverse,
           null,
         ),
       TyloButtonVariant.danger => (
@@ -137,6 +164,7 @@ class _TyloButtonState extends State<TyloButton> {
     };
 
     final filled = widget.variant == TyloButtonVariant.primary ||
+        widget.variant == TyloButtonVariant.dark ||
         widget.variant == TyloButtonVariant.danger;
 
     return Semantics(
@@ -164,12 +192,12 @@ class _TyloButtonState extends State<TyloButton> {
             padding: const EdgeInsets.symmetric(horizontal: TyloSpacing.x2xl),
             decoration: BoxDecoration(
               color: enabled ? background : _disabledFill(background),
-              borderRadius: BorderRadius.circular(TyloRadius.lg),
+              borderRadius: BorderRadius.circular(TyloRadius.pilled),
               border: border == null
                   ? null
                   : Border.all(
                       color: enabled ? border : TyloElevation.hairline,
-                      width: TyloStroke.lg,
+                      width: TyloStroke.md,
                     ),
               // Only the filled variants lift. An outlined button that casts a
               // shadow reads as a card someone forgot to fill in.
@@ -183,48 +211,63 @@ class _TyloButtonState extends State<TyloButton> {
                     ]
                   : null,
             ),
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 160),
-                child: widget.loading
-                    ? SizedBox(
-                        key: const ValueKey('loading'),
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: enabled ? foreground : TyloText.tertiary,
-                        ),
-                      )
-                    : Row(
-                        key: const ValueKey('label'),
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (widget.icon != null) ...[
-                            IconTheme(
-                              data: IconThemeData(
-                                size: 20,
-                                color: enabled ? foreground : TyloText.tertiary,
-                              ),
-                              child: widget.icon!,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Center(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 160),
+                    child: widget.loading
+                        ? SizedBox(
+                            key: const ValueKey('loading'),
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.4,
+                              color: enabled ? foreground : TyloText.tertiary,
                             ),
-                            const SizedBox(width: TyloSpacing.x2xs),
-                          ],
-                          Flexible(
-                            child: Text(
-                              widget.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TyloType.button.copyWith(
-                                color:
-                                    enabled ? foreground : TyloText.tertiary,
+                          )
+                        : Row(
+                            key: const ValueKey('label'),
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (widget.icon != null) ...[
+                                IconTheme(
+                                  data: IconThemeData(
+                                    size: 22,
+                                    color:
+                                        enabled ? foreground : TyloText.tertiary,
+                                  ),
+                                  child: widget.icon!,
+                                ),
+                                const SizedBox(width: TyloSpacing.xs),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  widget.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TyloType.button.copyWith(
+                                    color:
+                                        enabled ? foreground : TyloText.tertiary,
+                                  ),
+                                ),
                               ),
-                            ),
+                            ],
                           ),
-                        ],
-                      ),
-              ),
+                  ),
+                ),
+                if (widget.trailingChevron && !widget.loading)
+                  Positioned(
+                    right: 0,
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 22,
+                      color: enabled ? TyloText.tertiary : TyloElevation.hairline,
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -498,7 +541,12 @@ class TyloListRow extends StatelessWidget {
   }
 }
 
-class TyloTextField extends StatelessWidget {
+/// Labelled pill input.
+///
+/// Stateful only so the clear affordance can appear and disappear with the
+/// text: the design puts an × on every filled field, and a form of six fields
+/// is tedious to correct without one.
+class TyloTextField extends StatefulWidget {
   const TyloTextField({
     super.key,
     required this.label,
@@ -513,6 +561,8 @@ class TyloTextField extends StatelessWidget {
     this.maxLength,
     this.autofillHints,
     this.prefixIcon,
+    this.obscure = false,
+    this.clearable = true,
   });
 
   final String label;
@@ -528,39 +578,180 @@ class TyloTextField extends StatelessWidget {
   final Iterable<String>? autofillHints;
   final IconData? prefixIcon;
 
+  /// Password entry. Adds the eye toggle and suppresses the clear button —
+  /// two icons in the same corner is the sort of thing that looks fine in a
+  /// mockup and is unusable on a phone.
+  final bool obscure;
+
+  final bool clearable;
+
+  @override
+  State<TyloTextField> createState() => _TyloTextFieldState();
+}
+
+class _TyloTextFieldState extends State<TyloTextField> {
+  late final TextEditingController _controller =
+      widget.controller ?? TextEditingController();
+  late bool _hidden = widget.obscure;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onChanged);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onChanged);
+    // Only dispose a controller this widget created; one passed in belongs to
+    // the screen and is disposed there.
+    if (widget.controller == null) _controller.dispose();
+    super.dispose();
+  }
+
+  void _onChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
+    final hasText = _controller.text.isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.only(
-            left: TyloSpacing.x4xs,
+            left: TyloSpacing.x2xs,
             bottom: TyloSpacing.x3xs,
           ),
-          child: Text(label, style: TyloType.sectionLabel),
+          child: Text(widget.label, style: TyloType.sectionLabel),
         ),
         TextField(
-          controller: controller,
-          enabled: enabled,
-          keyboardType: keyboardType,
-          textCapitalization: textCapitalization,
-          inputFormatters: inputFormatters,
-          onChanged: onChanged,
-          maxLength: maxLength,
-          autofillHints: autofillHints,
+          controller: _controller,
+          enabled: widget.enabled,
+          obscureText: _hidden,
+          keyboardType: widget.keyboardType,
+          textCapitalization: widget.textCapitalization,
+          inputFormatters: widget.inputFormatters,
+          onChanged: widget.onChanged,
+          maxLength: widget.maxLength,
+          autofillHints: widget.autofillHints,
           style: TyloType.cardTitle.copyWith(fontSize: 15),
           cursorColor: TyloBrand.defaultColor,
           decoration: InputDecoration(
-            hintText: hint,
-            errorText: error,
+            hintText: widget.hint,
+            errorText: widget.error,
             counterText: '',
-            prefixIcon: prefixIcon == null
+            prefixIcon: widget.prefixIcon == null
                 ? null
-                : Icon(prefixIcon, size: 20, color: TyloText.tertiary),
+                : Icon(widget.prefixIcon, size: 20, color: TyloText.tertiary),
+            suffixIcon: _suffix(hasText),
           ),
         ),
       ],
+    );
+  }
+
+  Widget? _suffix(bool hasText) {
+    if (widget.obscure) {
+      return IconButton(
+        icon: Icon(
+          _hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+          size: 20,
+          color: TyloText.tertiary,
+        ),
+        tooltip: _hidden ? 'Show password' : 'Hide password',
+        onPressed: () => setState(() => _hidden = !_hidden),
+      );
+    }
+
+    if (!widget.clearable || !hasText || !widget.enabled) return null;
+
+    return IconButton(
+      icon: const Icon(Icons.close_rounded, size: 18, color: TyloText.tertiary),
+      tooltip: 'Clear',
+      onPressed: () {
+        _controller.clear();
+        widget.onChanged?.call('');
+      },
+    );
+  }
+}
+
+/// Camera-or-library chooser.
+///
+/// Shared by the licence step and the vehicle-documents step so the two ask in
+/// the same words — a driver photographs four documents in one sitting and
+/// should not meet two different sheets doing it.
+Future<ImageSource?> showTyloImageSourceSheet(BuildContext context) {
+  return showModalBottomSheet<ImageSource>(
+    context: context,
+    backgroundColor: TyloSurface.card,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(TyloRadius.x3xl)),
+    ),
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: TyloSpacing.xs),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: TyloSpacing.xs),
+              decoration: BoxDecoration(
+                color: TyloElevation.hairline,
+                borderRadius: BorderRadius.circular(TyloRadius.pilled),
+              ),
+            ),
+            ListTile(
+              leading: const TyloIconChip(icon: Icons.photo_camera_outlined),
+              title: Text('Take a photo', style: TyloType.cardTitle),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const TyloIconChip(icon: Icons.photo_library_outlined),
+              title: Text('Choose from library', style: TyloType.cardTitle),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The bordered card the design wraps a form's fields in.
+///
+/// It is what turns six stacked pills into one object. Without it a long form
+/// reads as a list of unrelated controls floating on the page.
+class TyloFieldGroup extends StatelessWidget {
+  const TyloFieldGroup({super.key, required this.children, this.spacing = TyloSpacing.md});
+
+  final List<Widget> children;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(TyloSpacing.md),
+      decoration: BoxDecoration(
+        color: TyloSurface.card,
+        borderRadius: BorderRadius.circular(TyloRadius.x2xl),
+        border: Border.all(color: TyloElevation.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) SizedBox(height: spacing),
+            children[i],
+          ],
+        ],
+      ),
     );
   }
 }
@@ -974,6 +1165,7 @@ class TyloDocumentTile extends StatelessWidget {
       DocumentType.license => Icons.badge_outlined,
       DocumentType.insurance => Icons.verified_user_outlined,
       DocumentType.registration => Icons.directions_car_outlined,
+      DocumentType.inspection => Icons.build_outlined,
     };
 
     return Padding(
@@ -1045,62 +1237,34 @@ class TyloDocumentTile extends StatelessWidget {
   }
 }
 
-/// Onboarding progress.
+/// "Step 3 of 6", pinned to the bottom of the screen above a hairline.
 ///
-/// `completed` is separate from `current` because the backend tracks
-/// `completedSteps` independently of `nextStep` — a driver who returns to fix
-/// step 1 while step 3 is done should see both states honestly.
-class TyloStepper extends StatelessWidget {
-  const TyloStepper({
-    super.key,
-    required this.steps,
-    required this.current,
-    this.completed = const [],
-  });
+/// The design puts progress at the foot rather than the head, and states it in
+/// words rather than as a bar. It reads as a footnote — which is right: the
+/// count reassures a driver that the form ends, without competing with the
+/// question actually being asked.
+class TyloStepCounter extends StatelessWidget {
+  const TyloStepCounter({super.key, required this.position, required this.total});
 
-  final List<String> steps;
-  final int current;
-  final List<int> completed;
+  /// 1-based, and counts the intro screen — so the first form is step 2.
+  final int position;
+  final int total;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Step ${current + 1} of ${steps.length}: ${steps[current]}',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                'Step ${current + 1} of ${steps.length}',
-                style: TyloType.badge.copyWith(color: TyloBrand.defaultColor),
-              ),
-              const Spacer(),
-              Text(steps[current], style: TyloType.caption),
-            ],
-          ),
-          const SizedBox(height: TyloSpacing.x2xs),
-          Row(
-            children: List.generate(steps.length, (i) {
-              final done = completed.contains(i);
-              final active = i == current;
-              return Expanded(
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  height: 5,
-                  margin:
-                      EdgeInsets.only(right: i == steps.length - 1 ? 0 : 5),
-                  decoration: BoxDecoration(
-                    color: done || active
-                        ? TyloBrand.defaultColor
-                        : TyloElevation.hairline,
-                    borderRadius: BorderRadius.circular(TyloRadius.pilled),
-                  ),
-                ),
-              );
-            }),
-          ),
-        ],
+      label: 'Step $position of $total',
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.only(top: TyloSpacing.xs, bottom: TyloSpacing.x2xs),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: TyloElevation.hairline)),
+        ),
+        child: Text(
+          'Step $position of $total',
+          textAlign: TextAlign.center,
+          style: TyloType.body,
+        ),
       ),
     );
   }
@@ -1111,9 +1275,10 @@ class TyloStepper extends StatelessWidget {
 /// Every form screen in this flow has a keyboard and a pinned primary action,
 /// so it belongs here rather than being re-solved per screen.
 ///
-/// The back control is a circular chip rather than a bare arrow in an app bar:
-/// it gives the header a consistent left edge whether or not the screen has a
-/// title, and it survives being placed over artwork.
+/// The title is centred with the back arrow floating at the left, over a
+/// hairline — the app-bar treatment the design uses on every step of the flow.
+/// Centring survives a long title because the arrow is positioned rather than
+/// laid out in the row.
 class TyloScaffold extends StatelessWidget {
   const TyloScaffold({
     super.key,
@@ -1123,6 +1288,7 @@ class TyloScaffold extends StatelessWidget {
     this.scroll = true,
     this.showBack = true,
     this.actions,
+    this.stepCounter,
   });
 
   final Widget child;
@@ -1132,43 +1298,67 @@ class TyloScaffold extends StatelessWidget {
   final bool showBack;
   final List<Widget>? actions;
 
+  /// Sits below the footer, against the bottom edge.
+  final Widget? stepCounter;
+
   @override
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
     final hasHeader = (showBack && canPop) || title != null || actions != null;
 
+    // The arrow is positioned rather than laid out, so the title stays on the
+    // screen's centre line however long it is and whether or not a back
+    // control is present.
     final header = !hasHeader
         ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.fromLTRB(
-              TyloSpacing.md,
-              TyloSpacing.x2xs,
-              TyloSpacing.md,
-              TyloSpacing.x2xs,
+        : Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: TyloSpacing.x2xs,
+              vertical: TyloSpacing.x2xs,
             ),
-            child: Row(
-              children: [
-                if (showBack && canPop) ...[
-                  _CircleAction(
-                    icon: Icons.arrow_back_rounded,
-                    onTap: () => Navigator.of(context).maybePop(),
-                    semanticLabel: 'Back',
-                  ),
-                  const SizedBox(width: TyloSpacing.xs),
-                ],
-                if (title != null)
-                  Expanded(
-                    child: Text(
-                      title!,
-                      style: TyloType.headline,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+            decoration: BoxDecoration(
+              border: title == null
+                  ? null
+                  : const Border(
+                      bottom: BorderSide(color: TyloElevation.hairline),
                     ),
-                  )
-                else
-                  const Spacer(),
-                if (actions != null) ...actions!,
-              ],
+            ),
+            child: SizedBox(
+              height: 44,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (title != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: TyloSpacing.x4xl,
+                      ),
+                      child: Text(
+                        title!,
+                        style: TyloType.cardTitle.copyWith(fontSize: 17),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  if (showBack && canPop)
+                    Positioned(
+                      left: 0,
+                      child: IconButton(
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        color: TyloText.primary,
+                        tooltip: 'Back',
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
+                    ),
+                  if (actions != null)
+                    Positioned(
+                      right: 0,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: actions!),
+                    ),
+                ],
+              ),
             ),
           );
 
@@ -1220,42 +1410,12 @@ class TyloScaffold extends StatelessWidget {
                 ),
                 child: footer,
               ),
+            if (stepCounter != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: TyloSpacing.md),
+                child: stepCounter,
+              ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CircleAction extends StatelessWidget {
-  const _CircleAction({
-    required this.icon,
-    required this.onTap,
-    this.semanticLabel,
-  });
-
-  final IconData icon;
-  final VoidCallback onTap;
-  final String? semanticLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: Material(
-        color: TyloSurface.card,
-        shape: const CircleBorder(
-          side: BorderSide(color: TyloElevation.hairline),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(icon, size: 20, color: TyloText.primary),
-          ),
         ),
       ),
     );
