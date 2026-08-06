@@ -10,16 +10,34 @@ import {
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import { PersonalInfoDto, VehicleInfoDto } from './dto/preregistration.dto';
-import { advanceSteps, REQUIRED_DOCUMENTS, STEP_ORDER } from './onboarding';
+import {
+  advanceSteps,
+  ALL_DOCUMENTS,
+  REQUIRED_DOCUMENTS,
+  STEP_LABELS,
+  STEP_ORDER,
+  TOTAL_STEPS,
+} from './onboarding';
 
 /** Exactly the shape the mobile client's `PreregistrationState` expects. */
 export interface PreregistrationStateDto {
   status: PreregStatus;
   nextStep: OnboardingStep | null;
   completedSteps: OnboardingStep[];
+  /**
+   * What the app prints beside the counter, and how many screens there are in
+   * total. Served rather than compiled in so the flow can gain or lose a step
+   * without every installed client disagreeing about "of 6".
+   */
+  flow: {
+    steps: Array<{ step: OnboardingStep; label: string; position: number }>;
+    totalSteps: number;
+  };
   documents: Array<{
     type: DocumentType;
     status: DocumentStatus;
+    /** False for inspection, which is collected but never gates submission. */
+    required: boolean;
     rejectionReason?: string;
   }>;
   waitlist: {
@@ -61,11 +79,24 @@ export class PreregistrationService {
       status: prereg.status,
       nextStep: prereg.nextStep,
       completedSteps: prereg.completedSteps,
-      documents: REQUIRED_DOCUMENTS.map((type) => {
+      flow: {
+        // Position is 1-based and offset by the intro screen, so the first
+        // form is "Step 2 of 6" exactly as the design labels it.
+        steps: STEP_ORDER.map((step, i) => ({
+          step,
+          label: STEP_LABELS[step] ?? step,
+          position: i + 2,
+        })),
+        totalSteps: TOTAL_STEPS,
+      },
+      documents: ALL_DOCUMENTS.map((type) => {
         const d = prereg.documents.find((x) => x.type === type);
         return {
           type,
           status: d?.status ?? DocumentStatus.missing,
+          // Inspection never blocks submission, and the app dims its row
+          // rather than presenting it as an outstanding task.
+          required: REQUIRED_DOCUMENTS.includes(type),
           ...(d?.rejectionReason ? { rejectionReason: d.rejectionReason } : {}),
         };
       }),
@@ -107,8 +138,11 @@ export class PreregistrationService {
         lastName: dto.lastName,
         email: dto.email,
         phone: dto.phone,
+        address: dto.address,
         cityId: dto.cityId,
-        ...this.advance(prereg, OnboardingStep.personal_info, OnboardingStep.vehicle_info),
+        // The licence is its own step in the design, and it comes before the
+        // vehicle: it proves the person, not the car.
+        ...this.advance(prereg, OnboardingStep.personal_info, OnboardingStep.license),
       },
     });
 
@@ -132,6 +166,30 @@ export class PreregistrationService {
         data: this.advance(prereg, OnboardingStep.vehicle_info, OnboardingStep.documents),
       }),
     ]);
+
+    return this.getState(accountId);
+  }
+
+  /**
+   * Acknowledges the verification step.
+   *
+   * Phase 1 runs no background check and no identity verification — those are
+   * Checkr and DIDIT, and they belong to the main app. The step exists so the
+   * driver is told what happens at launch, which is why nothing here records a
+   * consent: a consent captured months before the process it authorises is a
+   * liability rather than a head start.
+   */
+  async acknowledgeVerification(accountId: string): Promise<PreregistrationStateDto> {
+    const prereg = await this.assertEditable(accountId);
+
+    await this.prisma.preregistration.update({
+      where: { id: prereg.id },
+      data: this.advance(
+        prereg,
+        OnboardingStep.verification,
+        OnboardingStep.verification,
+      ),
+    });
 
     return this.getState(accountId);
   }

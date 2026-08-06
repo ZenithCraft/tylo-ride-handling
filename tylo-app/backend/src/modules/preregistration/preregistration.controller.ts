@@ -33,6 +33,15 @@ export class PreregistrationController {
     return this.service.saveVehicle(user.accountId, dto);
   }
 
+  @Post('verification/acknowledge')
+  @ApiOperation({
+    summary:
+      'Marks the verification step seen. Records no consent — Checkr and DIDIT run in the main app, and a consent captured before the process it authorises is a liability.',
+  })
+  acknowledgeVerification(@CurrentUser() user: AuthenticatedUser) {
+    return this.service.acknowledgeVerification(user.accountId);
+  }
+
   @Post('submit')
   @ApiOperation({ summary: 'Submit the application and claim a waitlist position' })
   submit(@CurrentUser() user: AuthenticatedUser) {

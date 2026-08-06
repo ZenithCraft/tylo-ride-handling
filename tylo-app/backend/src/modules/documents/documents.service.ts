@@ -143,17 +143,37 @@ export class DocumentsService {
         .filter((d) => d.status !== DocumentStatus.missing)
         .map((d) => d.type),
     );
-    if (!REQUIRED_DOCUMENTS.every((t) => provided.has(t))) return;
 
-    const { completedSteps, nextStep } = advanceSteps(
-      prereg,
-      OnboardingStep.documents,
-      OnboardingStep.review,
-    );
+    // Two cursors move on document upload, because the design splits documents
+    // across two steps: the licence stands alone at step 3, and the vehicle's
+    // papers are step 5. Uploading a licence must not skip the driver past the
+    // vehicle form, and uploading insurance must not rewind them to it.
+    let state = { completedSteps: prereg.completedSteps, nextStep: prereg.nextStep };
+
+    if (provided.has(DocumentType.license)) {
+      state = advanceSteps(state, OnboardingStep.license, OnboardingStep.vehicle_info);
+    }
+
+    // Inspection is excluded on purpose — it is collected when a driver has it
+    // and never gates the step. See REQUIRED_DOCUMENTS.
+    const vehicleDocs = REQUIRED_DOCUMENTS.filter((t) => t !== DocumentType.license);
+    if (vehicleDocs.every((t) => provided.has(t))) {
+      state = advanceSteps(state, OnboardingStep.documents, OnboardingStep.verification);
+    }
+
+    if (
+      state.nextStep === prereg.nextStep &&
+      state.completedSteps.length === prereg.completedSteps.length
+    ) {
+      return;
+    }
 
     await this.prisma.preregistration.update({
       where: { id: preregistrationId },
-      data: { completedSteps: { set: completedSteps }, nextStep },
+      data: {
+        completedSteps: { set: state.completedSteps },
+        nextStep: state.nextStep,
+      },
     });
   }
 
