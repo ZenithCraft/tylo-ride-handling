@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'models/preregistration.dart';
 import 'screens/account/account_screen.dart';
 import 'screens/account/delete_account_screen.dart';
+import 'screens/auth/create_account_screen.dart';
 import 'screens/auth/otp_screen.dart';
-import 'screens/auth/sign_up_screen.dart';
+import 'screens/auth/sign_in_screen.dart';
+import 'screens/auth/verify_email_screen.dart';
 import 'screens/auth/welcome_screen.dart';
 import 'screens/info/earnings_screen.dart';
 import 'screens/info/membership_screen.dart';
@@ -33,6 +35,7 @@ abstract final class Routes {
   static const signUp = '/sign-up';
   static const otp = '/otp';
   static const verifyEmail = '/verify-email';
+  static const emailVerified = '/email-verified';
 
   static const membership = '/membership';
   static const earnings = '/earnings';
@@ -86,7 +89,16 @@ GoRouter buildRouter(AppState state) {
           ),
         ),
       ),
-      GoRoute(path: Routes.signUp, builder: (_, __) => const SignUpScreen()),
+      GoRoute(path: Routes.signIn, builder: (_, __) => const SignInScreen()),
+      GoRoute(path: Routes.signUp, builder: (_, __) => const CreateAccountScreen()),
+      GoRoute(
+        path: Routes.verifyEmail,
+        builder: (_, s) => VerifyEmailScreen(email: s.extra as String? ?? ''),
+      ),
+      GoRoute(
+        path: Routes.emailVerified,
+        builder: (_, __) => const EmailVerifiedScreen(),
+      ),
       GoRoute(path: Routes.membership, builder: (_, __) => const MembershipScreen()),
       GoRoute(path: Routes.earnings, builder: (_, __) => const EarningsScreen()),
       GoRoute(path: Routes.requirements, builder: (_, __) => const RequirementsScreen()),
@@ -140,8 +152,12 @@ String? _redirect(AppState state, String location) {
     case SessionPhase.signedOut:
       const authRoutes = {
         Routes.welcome,
+        Routes.signIn,
         Routes.signUp,
         Routes.otp,
+        // A verification link may be opened on a device with no session; the
+        // screen consumes the token and then asks the driver to sign in.
+        Routes.emailVerified,
         ..._informational,
       };
       return authRoutes.contains(location) ? null : Routes.welcome;
@@ -198,6 +214,13 @@ String? _onboardingRedirect(PreregistrationState app, String location) {
   // Account and its deletion screen must stay reachable mid-onboarding —
   // App Store 5.1.1(v) does not exempt a half-finished signup.
   if (location == Routes.account || location == Routes.deleteAccount) return null;
+
+  // Email verification runs alongside onboarding rather than gating it: the
+  // driver is already signed in, and blocking the form behind a link would
+  // strand anyone who mistyped their address.
+  if (location == Routes.verifyEmail || location == Routes.emailVerified) {
+    return null;
+  }
 
   final currentIndex = order.indexOf(location);
   if (currentIndex == -1) return target;

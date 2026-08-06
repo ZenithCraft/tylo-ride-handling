@@ -116,7 +116,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       const TyloLogo(height: 30),
                       const Spacer(),
                       TextButton(
-                        onPressed: () => context.push(Routes.signUp),
+                        onPressed: () => context.push(Routes.signIn),
                         style: TextButton.styleFrom(
                           foregroundColor: TyloText.inverse,
                           textStyle: TyloType.bodyStrong,

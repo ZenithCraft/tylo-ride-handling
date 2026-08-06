@@ -46,6 +46,70 @@ class AuthRepository {
     return res['isNewAccount'] as bool? ?? false;
   }
 
+  /// Creates an account and persists the session.
+  ///
+  /// Returns whether the address is already verified — it never is at
+  /// registration, but the same shape comes back from [signIn] and the social
+  /// methods, where it can be either, so the caller has one thing to branch on.
+  Future<bool> register({
+    required String email,
+    required String password,
+    required String fullName,
+    String? phone,
+    String? referralCode,
+  }) async {
+    final res = await _api.post('/auth/register', body: {
+      'email': email,
+      'password': password,
+      'fullName': fullName,
+      if (phone != null && phone.isNotEmpty) 'phone': phone,
+      if (referralCode != null && referralCode.isNotEmpty) 'referralCode': referralCode,
+    });
+    return _persist(res);
+  }
+
+  Future<bool> signIn({required String email, required String password}) async {
+    final res =
+        await _api.post('/auth/login', body: {'email': email, 'password': password});
+    return _persist(res);
+  }
+
+  /// Exchanges a provider identity token for a session. The token is verified
+  /// server-side against the provider's keys — the app forwards it and asserts
+  /// nothing about it.
+  Future<bool> signInWithProvider({
+    required String provider,
+    required String idToken,
+    String? fullName,
+    String? referralCode,
+  }) async {
+    final res = await _api.post('/auth/$provider', body: {
+      'idToken': idToken,
+      if (fullName != null && fullName.isNotEmpty) 'fullName': fullName,
+      if (referralCode != null && referralCode.isNotEmpty) 'referralCode': referralCode,
+    });
+    return _persist(res);
+  }
+
+  Future<void> resendVerificationEmail() =>
+      _api.post('/auth/email/resend').then((_) {});
+
+  /// Consumes a verification link. Public — the driver may follow it on a
+  /// device that has never signed in.
+  Future<void> confirmEmail(String token) =>
+      _api.post('/auth/email/verify', body: {'token': token}).then((_) {});
+
+  Future<void> requestPasswordReset(String email) =>
+      _api.post('/auth/password/forgot', body: {'email': email}).then((_) {});
+
+  Future<bool> _persist(Map<String, dynamic> res) async {
+    await _tokens.save(
+      accessToken: res['accessToken'] as String,
+      refreshToken: res['refreshToken'] as String,
+    );
+    return res['emailVerified'] as bool? ?? false;
+  }
+
   Future<void> logout() async {
     final refresh = await _tokens.readRefreshToken();
     if (refresh != null) {
