@@ -39,17 +39,44 @@ enum PreregStatus {
   rejected
 }
 
+/// The driver flow the design describes is six screens: an intro, then five
+/// that collect something. Only the five are tracked here — "Get started" owns
+/// no server state, so the app renders "Step N of 6" with an offset rather than
+/// the backend carrying a step that can never be incomplete.
+///
+/// `review` predates that flow and is retained only so existing rows and the
+/// `completedSteps` array stay readable; nothing writes it any more. Removing a
+/// value from a Postgres enum means rebuilding the type and every column that
+/// uses it, which is not a change to make against a deadline.
 enum OnboardingStep {
   personal_info
   vehicle_info
   documents
   review
+  license
+  verification
 }
 
 enum DocumentType {
   license
   insurance
   registration
+  inspection
+}
+
+/// Short-lived, single-use tokens mailed to a driver.
+enum AccountTokenPurpose {
+  email_verification
+  password_reset
+}
+
+/// How an account proves who it is. An account may hold several — a driver who
+/// signs up with Google can later set a password without creating a second
+/// identity.
+enum AuthProvider {
+  password
+  apple
+  google
 }
 
 enum DocumentStatus {
@@ -87,6 +114,20 @@ model Account {
   status          AccountStatus @default(active)
   locale          String        @default("en")
 
+  /// Argon2id. Null for an account that only ever used a social provider —
+  /// absence is what makes "set a password" different from "change password".
+  passwordHash String?
+
+  /// The design collects one name field rather than two. Kept on the account
+  /// because it is identity, not application data: it survives a driver
+  /// deleting and restarting their pre-registration.
+  fullName String?
+
+  /// Stable subject claims from the providers. Unique so one Apple or Google
+  /// identity cannot be attached to two TYLO accounts.
+  appleSub  String? @unique
+  googleSub String? @unique
+
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   /// soft delete — hard purge runs ACCOUNT_PURGE_DAYS later (App Store 5.1.1(v))
@@ -96,6 +137,7 @@ model Account {
   preregistration Preregistration?
   sessions        Session[]
   devices         DeviceToken[]
+  tokens          AccountToken[]
   referralCode    ReferralCode?
   referredBy      ReferralRedemption?  @relation("invitee")
   referralsMade   ReferralRedemption[] @relation("inviter")
@@ -103,6 +145,28 @@ model Account {
   @@index([deletedAt])
   @@index([purgeAt])
   @@map("accounts")
+}
+
+/// Email-verification and password-reset links.
+///
+/// Only the hash is stored, for the same reason session refresh tokens are
+/// hashed: a database disclosure must not hand an attacker a working link. The
+/// plaintext exists once, in the message that was sent.
+model AccountToken {
+  id        String              @id @default(uuid()) @db.Uuid
+  accountId String              @db.Uuid
+  account   Account             @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  purpose   AccountTokenPurpose
+  tokenHash String              @unique
+
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+  ip         String?
+
+  @@index([accountId, purpose, consumedAt])
+  @@index([expiresAt])
+  @@map("account_tokens")
 }
 
 model OtpChallenge {
@@ -171,8 +235,14 @@ model Preregistration {
   lastName  String?
   email     String?
   phone     String?
-  cityId    String? @db.Uuid
-  city      City?   @relation(fields: [cityId], references: [id])
+
+  /// Free text, as the design collects it. Not parsed into components and not
+  /// geocoded: nothing in Phase 1 acts on it, and structuring an address you do
+  /// not use is schema you will have to migrate once you do.
+  address String?
+
+  cityId String? @db.Uuid
+  city   City?   @relation(fields: [cityId], references: [id])
 
   status   PreregStatus    @default(draft)
   nextStep OnboardingStep? @default(personal_info)
@@ -209,6 +279,14 @@ model Vehicle {
   year  Int
   color String?
   plate String?
+
+  /// Sedan / SUV / minivan. A free string rather than an enum: the ride
+  /// categories that matter are a Phase 2 dispatch concern and are configured
+  /// per city, so fixing the set here would only have to be undone.
+  category String?
+
+  /// Seats available to passengers, excluding the driver.
+  passengerCapacity Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
